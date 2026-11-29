@@ -3,6 +3,8 @@ export function motionKeyFor(exerciseName: string): string | null {
   const n = exerciseName.toLowerCase();
   const slow = n.includes('3 sec zakken');
   const s = slow ? '-slow' : '';
+  // Oefeningen met de olympische stang en bankdrukken hebben nog geen eigen 3D-beweging
+  if (n.includes('stang') || n.includes('bankdrukken')) return null;
   if (n.includes('diamant')) return 'pushup-smal';
   if (n.includes('push-up') && n.includes('brede')) return 'pushup-breed';
   if (n.includes('push-up') && n.includes('verhoogd')) return `pushup-verhoogd${s}`;

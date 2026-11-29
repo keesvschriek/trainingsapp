@@ -93,7 +93,8 @@ describe('kracht', () => {
       expect(st.length).toBe(3);
       st.forEach(i => expect(i.minutes!).toBeLessThanOrEqual(40));
       const names = st.flatMap(i => i.exercises!.map(e => e.name.toLowerCase()));
-      expect(names.some(n => n.includes('push-up'))).toBe(true);
+      // Vanaf week 3 vervangt bankdrukken de push-ups (die doet hij dagelijks tussendoor)
+      expect(names.some(n => n.includes(w < 3 ? 'push-up' : 'bankdrukken'))).toBe(true);
       expect(names.some(n => n.includes('clean and press'))).toBe(true);
       expect(names.some(n => n.includes('swing'))).toBe(true);
       expect(names.some(n => /split|step-up|rdl|floor press|zijwaarts/.test(n))).toBe(false);
