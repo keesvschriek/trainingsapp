@@ -113,23 +113,34 @@ function backDay(level: number): Exercise[] {
   ];
 }
 
-/** Woensdag: duwen en heupen, praktische kracht */
-function chestDay(level: number): Exercise[] {
+// Bankdrukken vanaf 2 december 2026 (week 3): rek, stang en bank zijn er dan.
+// Het vervangt de push-ups in beide trainingen; push-ups doe je al dagelijks tussendoor.
+// Vrijdag zwaar (minder herhalingen), woensdag lichter met meer herhalingen.
+// Gewicht: de app onthoudt wat je de vorige keer deed. Haal je alle sets aan de bovenkant
+// van de range met 2 herhalingen over, dan de volgende keer 2,5 kg erbij.
+const BENCH_HEAVY = [ex('Bankdrukken', 'stang', 4, '6 tot 8', 20, 6), ex('Bankdrukken', 'stang', 4, '5 tot 6', 20, 5), ex('Bankdrukken', 'stang', 5, '4 tot 6', 20, 4)];
+const BENCH_VOLUME = [ex('Bankdrukken', 'stang', 3, '8 tot 10', 20, 8), ex('Bankdrukken', 'stang', 3, '8 tot 10', 20, 8), ex('Bankdrukken', 'stang', 4, '8 tot 10', 20, 8)];
+
+/** Vrijdag: duwen en heupen, praktische kracht */
+function chestDay(level: number, bench = false): Exercise[] {
   return [
+    ...(bench ? [pick(level, BENCH_HEAVY)] : []),
     pick(level, [ex('Clean and press', '20 kg', 4, '5 tot 6 per arm', 20, 5), ex('Clean and press', '20 kg', 5, '5 tot 6 per arm', 20, 5), ex('Clean and press', '20 kg', 5, '6 tot 8 per arm', 20, 6)]),
-    pick(level, [ex('Push-ups', 'lichaamsgewicht', 5, '10 tot 12', 0, 10), ex('Push-ups', 'lichaamsgewicht', 5, '12 tot 15', 0, 12), ex('Push-ups, 3 sec zakken', 'lichaamsgewicht', 5, '10 tot 12', 0, 10)]),
+    ...(bench ? [] : [pick(level, [ex('Push-ups', 'lichaamsgewicht', 5, '10 tot 12', 0, 10), ex('Push-ups', 'lichaamsgewicht', 5, '12 tot 15', 0, 12), ex('Push-ups, 3 sec zakken', 'lichaamsgewicht', 5, '10 tot 12', 0, 10)])]),
     pick(level, [ex('Kettlebell swing', '28 kg', 5, '15', 28, 15), ex('Kettlebell swing', '28 kg', 6, '15', 28, 15), ex('Kettlebell swing, eenarmig', '28 kg', 6, '10 per arm', 28, 10)]),
     pick(level, [ex('Kettlebell squat in de rack', '28 kg', 4, '6 tot 8 per kant', 28, 6), ex('Kettlebell squat in de rack', '28 kg', 4, '8 tot 10 per kant', 28, 8), ex('Kettlebell squat in de rack, 2 sec pauze', '28 kg', 4, '8 per kant', 28, 8)]),
     pick(level, [ex('Ab wheel op de knieën', 'lichaamsgewicht', 3, '4 tot 6', 0, 4), ex('Ab wheel op de knieën', 'lichaamsgewicht', 3, '6 tot 8', 0, 6), ex('Ab wheel op de knieën', 'lichaamsgewicht', 3, '8 tot 10', 0, 8)]),
   ];
 }
 
-/** Vrijdag: KB Pure, veel werk in korte tijd */
-function mixDay(level: number): Exercise[] {
+/** Woensdag: KB Pure, veel werk in korte tijd */
+function mixDay(level: number, bench = false): Exercise[] {
   return [
     pick(level, [ex('Kettlebell swing', '28 kg', 10, '10', 28, 10), ex('Kettlebell swing', '28 kg', 10, '12', 28, 12), ex('Kettlebell swing', '28 kg', 10, '15', 28, 15)]),
     pick(level, [ex('Pull-ups', 'lichaamsgewicht', 5, '3', 0, 3), ex('Pull-ups', 'lichaamsgewicht', 5, '4', 0, 4), ex('Pull-ups', 'lichaamsgewicht', 5, '5', 0, 5)]),
-    pick(level, [ex('Push-ups', 'lichaamsgewicht', 5, '10', 0, 10), ex('Push-ups', 'lichaamsgewicht', 5, '12', 0, 12), ex('Push-ups', 'lichaamsgewicht', 5, '15', 0, 15)]),
+    bench
+      ? pick(level, BENCH_VOLUME)
+      : pick(level, [ex('Push-ups', 'lichaamsgewicht', 5, '10', 0, 10), ex('Push-ups', 'lichaamsgewicht', 5, '12', 0, 12), ex('Push-ups', 'lichaamsgewicht', 5, '15', 0, 15)]),
     pick(level, [ex('Goblet squat', '28 kg', 3, '8 tot 10', 28, 8), ex('Goblet squat', '28 kg', 3, '10 tot 12', 28, 10), ex('Goblet squat, 3 sec zakken', '28 kg', 3, '8 tot 10', 28, 8)]),
     pick(level, [ex('Eenarmige row', '28 kg', 3, '12 per arm', 28, 12), ex('Eenarmige row', '28 kg', 3, '12 tot 15 per arm', 28, 12), ex('Eenarmige row', '28 kg', 4, '12 tot 15 per arm', 28, 12)]),
     pick(level, [ex('Kettlebell curl', '20 kg', 3, '8 tot 10', 20, 8), ex('Kettlebell curl', '20 kg', 3, '10 tot 12', 20, 10), ex('Kettlebell curl', '20 kg', 4, '10 tot 12', 20, 10)]),
@@ -138,23 +149,27 @@ function mixDay(level: number): Exercise[] {
 }
 
 type StrengthDay = 'rug' | 'borst' | 'mix';
-const STRENGTH_DAY: Record<StrengthDay, { title: string; list: (l: number) => Exercise[]; minutes: number; detail: string }> = {
+const BENCH_SAFETY = 'Bankdrukken altijd met de vangarmen of vangbokken 2 tot 3 cm onder je borst. 2 herhalingen over houden, 2 min rust.';
+const STRENGTH_DAY: Record<StrengthDay, { title: string; list: (l: number, bench?: boolean) => Exercise[]; minutes: number; detail: string; benchDetail?: string; benchMinutes?: number }> = {
   rug: { title: 'Kracht: trekken en benen', list: backDay, minutes: 35, detail: 'Pull-ups en chin-ups om en om: 20 sec rust ertussen, 1:30 na elk paar. De rest dicht bij falen (1 tot 2 herhalingen over), 1 min rust.' },
-  borst: { title: 'Kracht: duwen en heupen', list: chestDay, minutes: 35, detail: 'Clean and press: elke herhaling opnieuw cleanen, per set van arm wisselen. Swings explosief uit de heupen. 1 min rust tussen sets.' },
-  mix: { title: 'Kracht: KB Pure', list: mixDay, minutes: 40, detail: 'Swings op elke minuut (10 rondes). Daarna pull-ups en push-ups met 40 sec rust, de rest met 1 min rust. Liever goede herhalingen dan veel.' },
+  borst: { title: 'Kracht: duwen en heupen', list: chestDay, minutes: 35, detail: 'Clean and press: elke herhaling opnieuw cleanen, per set van arm wisselen. Swings explosief uit de heupen. 1 min rust tussen sets.',
+    benchMinutes: 40, benchDetail: `Eerst bankdrukken, zwaar. ${BENCH_SAFETY} Clean and press: elke herhaling opnieuw cleanen, per set van arm wisselen. Swings explosief uit de heupen. De rest 1 min rust.` },
+  mix: { title: 'Kracht: KB Pure', list: mixDay, minutes: 40, detail: 'Swings op elke minuut (10 rondes). Daarna pull-ups en push-ups met 40 sec rust, de rest met 1 min rust. Liever goede herhalingen dan veel.',
+    benchDetail: `Swings op elke minuut (10 rondes). Daarna pull-ups en bankdrukken om en om, 1 min rust. ${BENCH_SAFETY.split('.')[0]}. De rest 1 min rust. Liever goede herhalingen dan veel.` },
 };
 
 const lighten = (list: Exercise[]): Exercise[] => list.map(e => ({ ...e, light: true, sets: Math.max(1, Math.ceil(e.sets / 2)), reps: e.reps.replace('bijna max', 'rustig, ver van falen') }));
 
-const strengthItem = (day: StrengthDay, level: number, light = false): PlannedItem => {
+const strengthItem = (day: StrengthDay, level: number, light = false, bench = false): PlannedItem => {
   const d = STRENGTH_DAY[day];
+  const list = d.list(level, bench);
   return {
     slotId: `kracht-${day}`,
     kind: 'strength',
     title: d.title,
-    minutes: light ? 15 : d.minutes,
-    exercises: light ? lighten(d.list(level)) : d.list(level),
-    detail: light ? 'Licht: halve sets, ruim binnen je kunnen.' : d.detail,
+    minutes: light ? 15 : (bench && d.benchMinutes) || d.minutes,
+    exercises: light ? lighten(list) : list,
+    detail: light ? 'Licht: halve sets, ruim binnen je kunnen.' : (bench && d.benchDetail) || d.detail,
   };
 };
 
@@ -229,7 +244,7 @@ function testWeek(level: number): PlannedItem[][] {
     ],
     [{ slotId: 'test-cooper', kind: 'test', title: 'Test: Cooper (12 min)', minutes: 40, detail: '15 min inlopen met een paar versnellingen, dan 12 min zo ver mogelijk, daarna uitlopen. Vlak parcours. Doel: 3000 m.' }],
     [
-      strengthItem('borst', level, true),
+      strengthItem('borst', level, true, true),
       { slotId: 'test-press', kind: 'test', title: 'Test: press 28 kg', optional: true, detail: 'Strikte press met 28 kg, zwakste arm telt. Alleen als je fris bent.' },
     ],
     [easy(30)],
@@ -252,7 +267,9 @@ interface WeekSpec {
 
 // Woensdag KB Pure, vrijdag duwen en heupen: zo zit de zware swingdag niet vlak voor de lange zaterdag.
 // Week 1 houdt de oude volgorde, omdat duwen en heupen op woensdag 18 november al gedaan is.
-function standard(o: { level: number; tue: PlannedItem; thu: PlannedItem; sat: PlannedItem; sun?: PlannedItem[]; light?: boolean; note?: string; oldOrder?: boolean }): WeekSpec {
+// Bankdrukken zit erin vanaf week 3 (2 december 2026); weken 1 en 2 blijven zoals ze gedaan zijn.
+function standard(o: { level: number; tue: PlannedItem; thu: PlannedItem; sat: PlannedItem; sun?: PlannedItem[]; light?: boolean; note?: string; oldOrder?: boolean; noBench?: boolean }): WeekSpec {
+  const bench = !o.noBench;
   // Eén rustige loop per week met versnellingen: dinsdag, anders donderdag (niet in een lichte week)
   const hasStrides = (i: PlannedItem) => !!i.detail?.includes('versnellen');
   if (!o.light && !hasStrides(o.tue) && !hasStrides(o.thu)) {
@@ -267,9 +284,9 @@ function standard(o: { level: number; tue: PlannedItem; thu: PlannedItem; sat: P
     days: [
       [strengthItem('rug', o.level, o.light)],
       [o.tue],
-      [strengthItem(wed, o.level, o.light)],
+      [strengthItem(wed, o.level, o.light, bench)],
       [o.thu],
-      [strengthItem(fri, o.level, o.light)],
+      [strengthItem(fri, o.level, o.light, bench)],
       [o.sat],
       o.sun ?? [free()],
     ],
@@ -278,9 +295,9 @@ function standard(o: { level: number; tue: PlannedItem; thu: PlannedItem; sat: P
 
 function block1Week(w: number): WeekSpec {
   switch (w) {
-    case 1: return standard({ level: 0, tue: easy(35), thu: easy(40), sat: long(90, 'weg'), oldOrder: true });
-    case 2: return standard({ level: 0, tue: easy(40), thu: easy(45), sat: long(95, 'trail') });
-    case 3: return standard({ level: 0, tue: easy(45, true), thu: commute(), sat: long(95, 'weg') });
+    case 1: return standard({ level: 0, tue: easy(35), thu: easy(40), sat: long(90, 'weg'), oldOrder: true, noBench: true });
+    case 2: return standard({ level: 0, tue: easy(40), thu: easy(45), sat: long(95, 'trail'), noBench: true });
+    case 3: return standard({ level: 0, tue: easy(45, true), thu: commute(), sat: long(95, 'weg'), note: 'Nieuw: bankdrukken. De eerste keer met de lege stang (20 kg): stel de vangarmen af en zoek je startgewicht.' });
     case 4: return standard({ level: 0, tue: easy(40), thu: easy(40), sat: long(75, 'weg'), sun: [rest()], light: true, note: 'Lichte week.' });
     case 5: return standard({ level: 0, tue: progression(50), thu: commute(), sat: long(100, 'trail') });
     case 6: return standard({ level: 0, tue: progression(50), thu: easy(50), sat: long(105, 'weg') });

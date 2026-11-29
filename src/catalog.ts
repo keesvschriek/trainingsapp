@@ -24,6 +24,8 @@ export const CATALOG: { group: string; items: Exercise[] }[] = [
       ex('Push-ups, brede greep', 'lichaamsgewicht', 3, 'bijna max', 0, 20),
       ex('Push-ups, voeten verhoogd', 'lichaamsgewicht', 4, 'bijna max', 0, 20),
       ex('Diamant push-ups', 'lichaamsgewicht', 3, 'bijna max', 0, 15),
+      ex('Bankdrukken', 'stang', 4, '6 tot 8', 20, 6),
+      ex('Incline bankdrukken', 'stang', 3, '8 tot 10', 20, 8),
       ex('Floor press', '28 kg', 3, '8 tot 10 per arm', 28, 8),
       ex('Clean and press', '20 kg', 4, '5 tot 6 per arm', 20, 5),
       ex('Strikte press', '20 kg', 3, '6 tot 8 per arm', 20, 6),
