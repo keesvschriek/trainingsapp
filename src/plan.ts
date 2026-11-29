@@ -101,14 +101,21 @@ const pick = <T,>(level: number, options: T[]): T => options[Math.min(level, opt
 // Praktisch: clean and press, swings en squats met de kettlebell, pull-ups aan de stang.
 // Kettlebells: 20 en 28 kg. Zwaarder worden gaat via herhalingen, sets en langzamer zakken.
 
+// Stangoefeningen vanaf week 3 (30 november 2026): rek, olympische stang en 70 kg schijven.
+// Maandag: row en curl met de stang. Woensdag: squat met de stang in plaats van de goblet squat
+// (ver van de lange zaterdag). Startgewichten zijn een voorzet; de app onthoudt wat je deed.
+const BAR_ROW = [ex('Row met stang', 'stang', 4, '8 tot 10', 40, 8), ex('Row met stang', 'stang', 4, '8 tot 10', 40, 8), ex('Row met stang, 2 sec stil bovenin', 'stang', 4, '8', 40, 8)];
+const BAR_CURL = [ex('Curl met stang', 'stang', 3, '8 tot 10', 25, 8), ex('Curl met stang', 'stang', 3, '8 tot 12', 25, 8), ex('Curl met stang, 3 sec zakken', 'stang', 3, '8 tot 10', 25, 8)];
+const BAR_SQUAT = [ex('Squat met stang', 'stang', 3, '6 tot 8', 20, 6), ex('Squat met stang', 'stang', 4, '5', 20, 5), ex('Squat met stang', 'stang', 5, '3 tot 5', 20, 3)];
+
 /** Maandag: trekken en benen */
-function backDay(level: number): Exercise[] {
+function backDay(level: number, bar = false): Exercise[] {
   return [
     pick(level, [ex('Pull-ups', 'lichaamsgewicht', 5, '3 tot 5', 0, 3), ex('Pull-ups', 'lichaamsgewicht', 5, '4 tot 6', 0, 4), ex('Pull-ups, 3 sec zakken', 'lichaamsgewicht', 5, '3 tot 5', 0, 3)]),
     pick(level, [ex('Chin-ups (onderhands)', 'lichaamsgewicht', 5, '2 tot 4', 0, 2), ex('Chin-ups (onderhands)', 'lichaamsgewicht', 5, '3 tot 5', 0, 3), ex('Chin-ups, 3 sec zakken', 'lichaamsgewicht', 5, '3 tot 5', 0, 3)]),
     pick(level, [ex('Goblet squat', '28 kg', 3, '8 tot 10', 28, 8), ex('Goblet squat', '28 kg', 4, '8 tot 10', 28, 8), ex('Goblet squat, 3 sec zakken', '28 kg', 4, '8', 28, 8)]),
-    pick(level, [ex('Eenarmige row', '28 kg', 3, '10 tot 12 per arm', 28, 10), ex('Eenarmige row', '28 kg', 4, '10 tot 12 per arm', 28, 10), ex('Eenarmige row, 3 sec zakken', '28 kg', 4, '10 per arm', 28, 10)]),
-    pick(level, [ex('Kettlebell curl', '20 kg', 3, '8 tot 10', 20, 8), ex('Kettlebell curl', '20 kg', 3, '10 tot 12', 20, 10), ex('Kettlebell curl, 3 sec zakken', '20 kg', 3, '8 tot 10', 20, 8)]),
+    bar ? pick(level, BAR_ROW) : pick(level, [ex('Eenarmige row', '28 kg', 3, '10 tot 12 per arm', 28, 10), ex('Eenarmige row', '28 kg', 4, '10 tot 12 per arm', 28, 10), ex('Eenarmige row, 3 sec zakken', '28 kg', 4, '10 per arm', 28, 10)]),
+    bar ? pick(level, BAR_CURL) : pick(level, [ex('Kettlebell curl', '20 kg', 3, '8 tot 10', 20, 8), ex('Kettlebell curl', '20 kg', 3, '10 tot 12', 20, 10), ex('Kettlebell curl, 3 sec zakken', '20 kg', 3, '8 tot 10', 20, 8)]),
     pick(level, [ex('Ab wheel op de knieën', 'lichaamsgewicht', 3, '4 tot 6', 0, 4), ex('Ab wheel op de knieën', 'lichaamsgewicht', 3, '6 tot 8', 0, 6), ex('Ab wheel op de knieën', 'lichaamsgewicht', 3, '8 tot 10', 0, 8)]),
   ];
 }
@@ -141,9 +148,9 @@ function mixDay(level: number, bench = false): Exercise[] {
     bench
       ? pick(level, BENCH_VOLUME)
       : pick(level, [ex('Push-ups', 'lichaamsgewicht', 5, '10', 0, 10), ex('Push-ups', 'lichaamsgewicht', 5, '12', 0, 12), ex('Push-ups', 'lichaamsgewicht', 5, '15', 0, 15)]),
-    pick(level, [ex('Goblet squat', '28 kg', 3, '8 tot 10', 28, 8), ex('Goblet squat', '28 kg', 3, '10 tot 12', 28, 10), ex('Goblet squat, 3 sec zakken', '28 kg', 3, '8 tot 10', 28, 8)]),
+    bench ? pick(level, BAR_SQUAT) : pick(level, [ex('Goblet squat', '28 kg', 3, '8 tot 10', 28, 8), ex('Goblet squat', '28 kg', 3, '10 tot 12', 28, 10), ex('Goblet squat, 3 sec zakken', '28 kg', 3, '8 tot 10', 28, 8)]),
     pick(level, [ex('Eenarmige row', '28 kg', 3, '12 per arm', 28, 12), ex('Eenarmige row', '28 kg', 3, '12 tot 15 per arm', 28, 12), ex('Eenarmige row', '28 kg', 4, '12 tot 15 per arm', 28, 12)]),
-    pick(level, [ex('Kettlebell curl', '20 kg', 3, '8 tot 10', 20, 8), ex('Kettlebell curl', '20 kg', 3, '10 tot 12', 20, 10), ex('Kettlebell curl', '20 kg', 4, '10 tot 12', 20, 10)]),
+    ...(bench ? [] : [pick(level, [ex('Kettlebell curl', '20 kg', 3, '8 tot 10', 20, 8), ex('Kettlebell curl', '20 kg', 3, '10 tot 12', 20, 10), ex('Kettlebell curl', '20 kg', 4, '10 tot 12', 20, 10)])]),
     pick(level, [ex('Ab wheel op de knieën', 'lichaamsgewicht', 3, '4 tot 6', 0, 4), ex('Ab wheel op de knieën', 'lichaamsgewicht', 3, '6 tot 8', 0, 6), ex('Ab wheel op de knieën', 'lichaamsgewicht', 3, '8 tot 10', 0, 8)]),
   ];
 }
@@ -151,11 +158,12 @@ function mixDay(level: number, bench = false): Exercise[] {
 type StrengthDay = 'rug' | 'borst' | 'mix';
 const BENCH_SAFETY = 'Bankdrukken altijd met de vangarmen of vangbokken 2 tot 3 cm onder je borst. 2 herhalingen over houden, 2 min rust.';
 const STRENGTH_DAY: Record<StrengthDay, { title: string; list: (l: number, bench?: boolean) => Exercise[]; minutes: number; detail: string; benchDetail?: string; benchMinutes?: number }> = {
-  rug: { title: 'Kracht: trekken en benen', list: backDay, minutes: 35, detail: 'Pull-ups en chin-ups om en om: 20 sec rust ertussen, 1:30 na elk paar. De rest dicht bij falen (1 tot 2 herhalingen over), 1 min rust.' },
+  rug: { title: 'Kracht: trekken en benen', list: backDay, minutes: 35, detail: 'Pull-ups en chin-ups om en om: 20 sec rust ertussen, 1:30 na elk paar. De rest dicht bij falen (1 tot 2 herhalingen over), 1 min rust.',
+    benchDetail: 'Pull-ups en chin-ups om en om: 20 sec rust ertussen, 1:30 na elk paar. Row met stang: voorovergebogen, rug recht, stang naar je navel. De rest dicht bij falen (1 tot 2 herhalingen over), 1 min rust.' },
   borst: { title: 'Kracht: duwen en heupen', list: chestDay, minutes: 35, detail: 'Clean and press: elke herhaling opnieuw cleanen, per set van arm wisselen. Swings explosief uit de heupen. 1 min rust tussen sets.',
     benchMinutes: 40, benchDetail: `Eerst bankdrukken, zwaar. ${BENCH_SAFETY} Clean and press: elke herhaling opnieuw cleanen, per set van arm wisselen. Swings explosief uit de heupen. De rest 1 min rust.` },
   mix: { title: 'Kracht: KB Pure', list: mixDay, minutes: 40, detail: 'Swings op elke minuut (10 rondes). Daarna pull-ups en push-ups met 40 sec rust, de rest met 1 min rust. Liever goede herhalingen dan veel.',
-    benchDetail: `Swings op elke minuut (10 rondes). Daarna pull-ups en bankdrukken om en om, 1 min rust. ${BENCH_SAFETY.split('.')[0]}. De rest 1 min rust. Liever goede herhalingen dan veel.` },
+    benchDetail: `Swings op elke minuut (10 rondes). Daarna pull-ups en bankdrukken om en om, 1 min rust. ${BENCH_SAFETY.split('.')[0]}. Squat met stang: vangarmen net onder je diepste punt, 2 tot 3 herhalingen over, 2 min rust. De rest 1 min rust. Liever goede herhalingen dan veel.` },
 };
 
 const lighten = (list: Exercise[]): Exercise[] => list.map(e => ({ ...e, light: true, sets: Math.max(1, Math.ceil(e.sets / 2)), reps: e.reps.replace('bijna max', 'rustig, ver van falen') }));
@@ -240,7 +248,7 @@ function testWeek(level: number): PlannedItem[][] {
     [
       { slotId: 'test-pullups', kind: 'test', title: 'Test: strikte pull-ups', detail: 'Uitgerust, na een korte warming-up. Zoveel mogelijk strikte herhalingen in 1 set.' },
       { slotId: 'test-pushups', kind: 'test', title: 'Test: push-ups', detail: 'Na de pull-uptest en voor de krachttraining. 1 set zo veel mogelijk, borst tot vlak boven de vloer, lichaam recht. Stop als je romp doorzakt. Vandaag geen push-ups tussendoor.' },
-      strengthItem('rug', level, true),
+      strengthItem('rug', level, true, true),
     ],
     [{ slotId: 'test-cooper', kind: 'test', title: 'Test: Cooper (12 min)', minutes: 40, detail: '15 min inlopen met een paar versnellingen, dan 12 min zo ver mogelijk, daarna uitlopen. Vlak parcours. Doel: 3000 m.' }],
     [
@@ -267,7 +275,7 @@ interface WeekSpec {
 
 // Woensdag KB Pure, vrijdag duwen en heupen: zo zit de zware swingdag niet vlak voor de lange zaterdag.
 // Week 1 houdt de oude volgorde, omdat duwen en heupen op woensdag 18 november al gedaan is.
-// Bankdrukken zit erin vanaf week 3 (2 december 2026); weken 1 en 2 blijven zoals ze gedaan zijn.
+// Stang en bankdrukken zitten erin vanaf week 3 (30 november 2026); weken 1 en 2 blijven zoals ze gedaan zijn.
 function standard(o: { level: number; tue: PlannedItem; thu: PlannedItem; sat: PlannedItem; sun?: PlannedItem[]; light?: boolean; note?: string; oldOrder?: boolean; noBench?: boolean }): WeekSpec {
   const bench = !o.noBench;
   // Eén rustige loop per week met versnellingen: dinsdag, anders donderdag (niet in een lichte week)
@@ -282,7 +290,7 @@ function standard(o: { level: number; tue: PlannedItem; thu: PlannedItem; sat: P
     light: o.light,
     note: o.note,
     days: [
-      [strengthItem('rug', o.level, o.light)],
+      [strengthItem('rug', o.level, o.light, bench)],
       [o.tue],
       [strengthItem(wed, o.level, o.light, bench)],
       [o.thu],
@@ -297,7 +305,7 @@ function block1Week(w: number): WeekSpec {
   switch (w) {
     case 1: return standard({ level: 0, tue: easy(35), thu: easy(40), sat: long(90, 'weg'), oldOrder: true, noBench: true });
     case 2: return standard({ level: 0, tue: easy(40), thu: easy(45), sat: long(95, 'trail'), noBench: true });
-    case 3: return standard({ level: 0, tue: easy(45, true), thu: commute(), sat: long(95, 'weg'), note: 'Nieuw: bankdrukken. De eerste keer met de lege stang (20 kg): stel de vangarmen af en zoek je startgewicht.' });
+    case 3: return standard({ level: 0, tue: easy(45, true), thu: commute(), sat: long(95, 'weg'), note: 'Nieuw: oefeningen met de stang. Bankdrukken vanaf woensdag 2 december. Begin elke nieuwe oefening met de lege stang (20 kg): stel de vangarmen af en zoek je startgewicht.' });
     case 4: return standard({ level: 0, tue: easy(40), thu: easy(40), sat: long(75, 'weg'), sun: [rest()], light: true, note: 'Lichte week.' });
     case 5: return standard({ level: 0, tue: progression(50), thu: commute(), sat: long(100, 'trail') });
     case 6: return standard({ level: 0, tue: progression(50), thu: easy(50), sat: long(105, 'weg') });
@@ -305,7 +313,7 @@ function block1Week(w: number): WeekSpec {
     case 8: return {
       light: true,
       note: 'Lichte week.',
-      days: [[easy(40)], [strengthItem('rug', 0, true)], [rest()], [rest()], [rest()], [rest()], [rest('Rust', 'Morgen wandelen of 30 min heel rustig.')]],
+      days: [[easy(40)], [strengthItem('rug', 0, true, true)], [rest()], [rest()], [rest()], [rest()], [rest('Rust', 'Morgen wandelen of 30 min heel rustig.')]],
     };
     default: return { test: true, note: 'Testweek: meet waar je staat.', days: testWeek(0) };
   }

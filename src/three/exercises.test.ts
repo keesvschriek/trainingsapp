@@ -20,8 +20,8 @@ describe('3D-oefeningen', () => {
     // Ab wheel heeft nog geen 3D-beweging (knielend op de mat is lastig na te bootsen)
     for (const n of names) {
       if (/ab wheel/i.test(n)) continue;
-      // Bankdrukken heeft nog geen 3D-beweging (bank en stang moeten nog in de scène)
-      if (/bankdrukken/i.test(n)) continue;
+      // Bankdrukken en oefeningen met de stang hebben nog geen 3D-beweging (bank en stang moeten nog in de scène)
+      if (/bankdrukken|stang/i.test(n)) continue;
       const key = motionKeyFor(n);
       expect(key, n).not.toBeNull();
       expect(MOTION_KEYS, n).toContain(key);
