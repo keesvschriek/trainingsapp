@@ -106,6 +106,8 @@ const pick = <T,>(level: number, options: T[]): T => options[Math.min(level, opt
 // (ver van de lange zaterdag). Startgewichten zijn een voorzet; de app onthoudt wat je deed.
 const BAR_ROW = [ex('Row met stang', 'stang', 4, '8 tot 10', 40, 8), ex('Row met stang', 'stang', 4, '8 tot 10', 40, 8), ex('Row met stang, 2 sec stil bovenin', 'stang', 4, '8', 40, 8)];
 const BAR_CURL = [ex('Curl met stang', 'stang', 3, '8 tot 10', 25, 8), ex('Curl met stang', 'stang', 3, '8 tot 12', 25, 8), ex('Curl met stang, 3 sec zakken', 'stang', 3, '8 tot 10', 25, 8)];
+// Maandag lichter (meer herhalingen, ruim over), woensdag zwaarder.
+const BAR_SQUAT_LIGHT = [ex('Squat met stang', 'stang', 3, '8', 20, 8), ex('Squat met stang', 'stang', 3, '8', 20, 8), ex('Squat met stang', 'stang', 4, '6 tot 8', 20, 6)];
 const BAR_SQUAT = [ex('Squat met stang', 'stang', 3, '6 tot 8', 20, 6), ex('Squat met stang', 'stang', 4, '5', 20, 5), ex('Squat met stang', 'stang', 5, '3 tot 5', 20, 3)];
 
 /** Maandag: trekken en benen */
@@ -113,7 +115,7 @@ function backDay(level: number, bar = false): Exercise[] {
   return [
     pick(level, [ex('Pull-ups', 'lichaamsgewicht', 5, '3 tot 5', 0, 3), ex('Pull-ups', 'lichaamsgewicht', 5, '4 tot 6', 0, 4), ex('Pull-ups, 3 sec zakken', 'lichaamsgewicht', 5, '3 tot 5', 0, 3)]),
     pick(level, [ex('Chin-ups (onderhands)', 'lichaamsgewicht', 5, '2 tot 4', 0, 2), ex('Chin-ups (onderhands)', 'lichaamsgewicht', 5, '3 tot 5', 0, 3), ex('Chin-ups, 3 sec zakken', 'lichaamsgewicht', 5, '3 tot 5', 0, 3)]),
-    pick(level, [ex('Goblet squat', '28 kg', 3, '8 tot 10', 28, 8), ex('Goblet squat', '28 kg', 4, '8 tot 10', 28, 8), ex('Goblet squat, 3 sec zakken', '28 kg', 4, '8', 28, 8)]),
+    bar ? pick(level, BAR_SQUAT_LIGHT) : pick(level, [ex('Goblet squat', '28 kg', 3, '8 tot 10', 28, 8), ex('Goblet squat', '28 kg', 4, '8 tot 10', 28, 8), ex('Goblet squat, 3 sec zakken', '28 kg', 4, '8', 28, 8)]),
     bar ? pick(level, BAR_ROW) : pick(level, [ex('Eenarmige row', '28 kg', 3, '10 tot 12 per arm', 28, 10), ex('Eenarmige row', '28 kg', 4, '10 tot 12 per arm', 28, 10), ex('Eenarmige row, 3 sec zakken', '28 kg', 4, '10 per arm', 28, 10)]),
     bar ? pick(level, BAR_CURL) : pick(level, [ex('Kettlebell curl', '20 kg', 3, '8 tot 10', 20, 8), ex('Kettlebell curl', '20 kg', 3, '10 tot 12', 20, 10), ex('Kettlebell curl, 3 sec zakken', '20 kg', 3, '8 tot 10', 20, 8)]),
     pick(level, [ex('Ab wheel op de knieën', 'lichaamsgewicht', 3, '4 tot 6', 0, 4), ex('Ab wheel op de knieën', 'lichaamsgewicht', 3, '6 tot 8', 0, 6), ex('Ab wheel op de knieën', 'lichaamsgewicht', 3, '8 tot 10', 0, 8)]),
@@ -159,7 +161,7 @@ type StrengthDay = 'rug' | 'borst' | 'mix';
 const BENCH_SAFETY = 'Bankdrukken altijd met de vangarmen of vangbokken 2 tot 3 cm onder je borst. 2 herhalingen over houden, 2 min rust.';
 const STRENGTH_DAY: Record<StrengthDay, { title: string; list: (l: number, bench?: boolean) => Exercise[]; minutes: number; detail: string; benchDetail?: string; benchMinutes?: number }> = {
   rug: { title: 'Kracht: trekken en benen', list: backDay, minutes: 35, detail: 'Pull-ups en chin-ups om en om: 20 sec rust ertussen, 1:30 na elk paar. De rest dicht bij falen (1 tot 2 herhalingen over), 1 min rust.',
-    benchDetail: 'Pull-ups en chin-ups om en om: 20 sec rust ertussen, 1:30 na elk paar. Row met stang: voorovergebogen, rug recht, stang naar je navel. De rest dicht bij falen (1 tot 2 herhalingen over), 1 min rust.' },
+    benchDetail: 'Pull-ups en chin-ups om en om: 20 sec rust ertussen, 1:30 na elk paar. Squat met stang licht: 3 herhalingen over, vangarmen net onder je diepste punt. Row met stang: voorovergebogen, rug recht, stang naar je navel. De rest dicht bij falen (1 tot 2 herhalingen over), 1 min rust.' },
   borst: { title: 'Kracht: duwen en heupen', list: chestDay, minutes: 35, detail: 'Clean and press: elke herhaling opnieuw cleanen, per set van arm wisselen. Swings explosief uit de heupen. 1 min rust tussen sets.',
     benchMinutes: 40, benchDetail: `Eerst bankdrukken, zwaar. ${BENCH_SAFETY} Clean and press: elke herhaling opnieuw cleanen, per set van arm wisselen. Swings explosief uit de heupen. De rest 1 min rust.` },
   mix: { title: 'Kracht: KB Pure', list: mixDay, minutes: 40, detail: 'Swings op elke minuut (10 rondes). Daarna pull-ups en push-ups met 40 sec rust, de rest met 1 min rust. Liever goede herhalingen dan veel.',
