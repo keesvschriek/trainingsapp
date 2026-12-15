@@ -3,19 +3,28 @@ import { PLAN_START, blockOfWeek, isTestWeek, nextTestWeek, planForDay, planForW
 import type { Block } from './db';
 
 describe('schema', () => {
-  it('blok 1 duurt 9 weken, daarna blokken van 8', () => {
+  it('blok 1 duurt 11 weken, daarna blokken van 8', () => {
     expect(blockOfWeek(1).nr).toBe(1);
-    expect(blockOfWeek(9).nr).toBe(1);
-    expect(blockOfWeek(10).nr).toBe(2);
-    expect(blockOfWeek(17).nr).toBe(2);
-    expect(blockOfWeek(18).nr).toBe(3);
-    expect(isTestWeek(9)).toBe(true);
-    expect(isTestWeek(17)).toBe(true);
-    expect(isTestWeek(16)).toBe(false);
+    expect(blockOfWeek(11).nr).toBe(1);
+    expect(blockOfWeek(12).nr).toBe(2);
+    expect(blockOfWeek(19).nr).toBe(2);
+    expect(blockOfWeek(20).nr).toBe(3);
+    expect(isTestWeek(11)).toBe(true);
+    expect(isTestWeek(19)).toBe(true);
+    expect(isTestWeek(9)).toBe(false);
+    expect(isTestWeek(18)).toBe(false);
   });
 
-  it('eerste testweek valt na het eindbivak (11 januari 2027)', () => {
-    expect(nextTestWeek('2026-11-20')).toBe('2027-01-11');
+  it('eerste testweek valt na de halve marathon en de herstelweek (25 januari 2027)', () => {
+    expect(nextTestWeek('2026-11-20')).toBe('2027-01-25');
+  });
+
+  it('halve marathon Montferland op zondag 17 januari, dag ervoor kort', () => {
+    expect(planForDay('2027-01-17').items[0].kind).toBe('race');
+    expect(planForDay('2027-01-16').items[0].minutes).toBe(20);
+    expect(weekSpec(9).light).toBe(true);
+    expect(weekSpec(10).light).toBe(true);
+    expect(planForDay('2027-01-02').items[0].minutes).toBe(120);
   });
 
   it('loopt eindeloos door zonder fouten', () => {
@@ -56,7 +65,7 @@ describe('schema', () => {
   });
 
   it('testweek bevat Cooper en 10 km', () => {
-    const items = planForWeek(17).flatMap(d => d.items).map(i => i.slotId);
+    const items = planForWeek(19).flatMap(d => d.items).map(i => i.slotId);
     expect(items).toContain('test-cooper');
     expect(items).toContain('test-10k');
     expect(items).toContain('test-pullups');
@@ -235,8 +244,8 @@ describe('drukke week', () => {
   });
   it('raakt andere weken en testweken niet', () => {
     expect(pfw(3, [], busy)[0].busy).toBeFalsy();
-    const test = [{ ...busy[0], week: 9 }];
-    expect(pfw(9, [], test).some(d => d.busy)).toBe(false);
+    const test = [{ ...busy[0], week: 11 }];
+    expect(pfw(11, [], test).some(d => d.busy)).toBe(false);
   });
   it('kiest de kern ook als er geen kwaliteitsloop is', () => {
     expect(busyKeep([[], [{ slotId: 'run-easy', kind: 'run', title: 'R' }], [{ slotId: 'kracht-rug', kind: 'strength', title: 'K' }]]).size).toBe(2);

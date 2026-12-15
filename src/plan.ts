@@ -7,7 +7,8 @@ import type { Block, Move } from './db';
 // Prioriteit: 1 uithouding, 2 kracht, 3 lichaamssamenstelling.
 // Doelen: 3000 m op de Cooper-test, 10 km onder 43 minuten, fitte bouw.
 //
-// Opbouw in blokken. Blok 1 duurt 9 weken (incl. eindbivak), daarna steeds 8 weken:
+// Opbouw in blokken. Blok 1 duurt 11 weken (incl. eindbivak en de halve marathon van
+// Montferland op zondag 17 januari 2027), daarna steeds 8 weken:
 //   week 1-3 opbouwen, week 4 licht, week 5-7 opbouwen, week 8 testweek.
 // Het schema loopt door zonder einddatum.
 // ---------------------------------------------------------------------------
@@ -48,12 +49,12 @@ export interface PlanBlock {
   focus: string;
 }
 
-const FIRST_BLOCK_WEEKS = 9;
+const FIRST_BLOCK_WEEKS = 11;
 const BLOCK_WEEKS = 8;
 
 export function blockOfWeek(week: number): PlanBlock {
   if (week <= FIRST_BLOCK_WEEKS) {
-    return { nr: 1, firstWeek: 1, lastWeek: FIRST_BLOCK_WEEKS, name: 'Basis', focus: 'Vaker lopen, alles rustig. Drie korte krachttrainingen per week worden routine. Afsluiten met de eerste testweek.' };
+    return { nr: 1, firstWeek: 1, lastWeek: FIRST_BLOCK_WEEKS, name: 'Basis', focus: 'Vaker lopen, alles rustig. Drie korte krachttrainingen per week worden routine. Halve marathon Montferland op 17 januari, daarna een herstelweek en de eerste testweek.' };
   }
   const nr = 2 + Math.floor((week - FIRST_BLOCK_WEEKS - 1) / BLOCK_WEEKS);
   const firstWeek = FIRST_BLOCK_WEEKS + 1 + (nr - 2) * BLOCK_WEEKS;
@@ -238,6 +239,34 @@ const long = (minutes: number, terrain: 'weg' | 'trail'): PlannedItem => ({
 });
 
 const optionalEasy = (minutes: number): PlannedItem => ({ ...easy(minutes), slotId: 'run-extra', title: 'Extra rustige loop', optional: true });
+// Halve marathon Montferland, zondag 17 januari 2027.
+// HM-tempo als richtpunt: iets langzamer dan je drempeltempo (4:53), rond 5:05 per km. Ga op gevoel:
+// comfortabel hard, losse woorden, geen zinnen.
+const HM_PACE = 'rond 5:05 per km, iets langzamer dan je drempeltempo';
+
+const hmTempo = (): PlannedItem => ({
+  slotId: 'run-quality',
+  kind: 'run',
+  title: 'Duurloop met HM-tempo',
+  minutes: 50,
+  detail: `15 min inlopen, 2 keer 10 min op HM-tempo (${HM_PACE}) met 3 min rustig ertussen, 10 min uitlopen.`,
+});
+
+const hmSharpen = (): PlannedItem => ({
+  slotId: 'run-quality',
+  kind: 'run',
+  title: 'Kort op HM-tempo',
+  minutes: 40,
+  detail: `15 min inlopen, 3 keer 5 min op HM-tempo (${HM_PACE}) met 2 min rustig ertussen, 10 min uitlopen. Het moet makkelijk voelen.`,
+});
+
+const hmRace = (): PlannedItem => ({
+  slotId: 'race',
+  kind: 'race',
+  title: 'Halve marathon Montferland',
+  detail: `10 min rustig inlopen met een paar versnellingen. De eerste 5 km bewust rustig, daarna op HM-tempo (${HM_PACE}). Voelt het na 15 km goed, dan mag het harder. Onderweg drinken.`,
+});
+
 const rest = (title = 'Rust', detail?: string): PlannedItem => ({ slotId: 'rust', kind: 'rest', title, detail });
 const free = (): PlannedItem => ({ slotId: 'vrij', kind: 'free', title: 'Vrij', detail: 'Rustig fietsen, wandelen of niks. Niet hard fietsen na een lange zaterdag.' });
 
@@ -311,11 +340,21 @@ function block1Week(w: number): WeekSpec {
     case 4: return standard({ level: 0, tue: easy(40), thu: easy(40), sat: long(75, 'weg'), sun: [rest()], light: true, note: 'Lichte week.' });
     case 5: return standard({ level: 0, tue: progression(50), thu: commute(), sat: long(100, 'trail') });
     case 6: return standard({ level: 0, tue: progression(50), thu: easy(50), sat: long(105, 'weg') });
-    case 7: return standard({ level: 0, tue: progression(55), thu: easy(55), sat: long(110, 'trail') });
+    case 7: return standard({ level: 0, tue: hmTempo(), thu: easy(55), sat: long(120, 'weg'), note: 'Laatste zware week voor de halve marathon: duurloop met HM-tempo en je langste loop (2 uur rustig).' });
     case 8: return {
       light: true,
       note: 'Lichte week.',
       days: [[easy(40)], [strengthItem('rug', 0, true, true)], [rest()], [rest()], [rest()], [rest()], [rest('Rust', 'Morgen wandelen of 30 min heel rustig.')]],
+    };
+    case 9: return {
+      light: true,
+      note: 'Wedstrijdweek: halve marathon Montferland op zondag 17 januari. Weinig volume, frisse benen.',
+      days: [[easy(30)], [hmSharpen()], [strengthItem('rug', 0, true, true)], [easy(30, true)], [rest()], [{ ...easy(20, true), title: 'Benen los voor de wedstrijd' }], [hmRace()]],
+    };
+    case 10: return {
+      light: true,
+      note: 'Herstelweek na de halve marathon. Alles rustig, de testweek volgt.',
+      days: [[rest('Rust', 'Wandelen mag.')], [easy(30)], [strengthItem('mix', 0, true, true)], [easy(40)], [strengthItem('borst', 0, true, true)], [long(60, 'weg')], [free()]],
     };
     default: return { test: true, note: 'Testweek: meet waar je staat.', days: testWeek(0) };
   }

@@ -59,7 +59,7 @@ describe('rustdagen en automatische setgrootte', () => {
     expect(restReason(planForDay(wed).items)).toMatch(/Duwdag/);
     expect(restReason(planForDay(addDaysForTest(mondayOfWeek(2), 4)).items)).toMatch(/Duwdag/);
     expect(restReason(planForDay(week1).items)).toBeNull();
-    const test = mondayOfWeek(9);
+    const test = mondayOfWeek(11);
     expect(planForDay(test).items.map(i => i.slotId)).toContain('test-pushups');
     expect(restReason(planForDay(test).items)).toMatch(/Testdag/);
   });

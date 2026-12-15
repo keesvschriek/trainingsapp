@@ -8,7 +8,7 @@ App: https://keesvschriek.github.io/trainingsapp/
 ## Wat zit erin
 
 - **Vandaag**: training van de dag met uitgeschreven oefeningen, afvinken, lopen en kracht loggen, testresultaten invullen, teller voor pull-ups tussendoor.
-- **Schema**: blokken van 8 weken (blok 1: 9 weken), elk met een testweek. Loopt door zonder einddatum. Defensie, wedstrijden, vakantie of ziekte passen het schema automatisch aan.
+- **Schema**: blokken van 8 weken (blok 1: 11 weken, met de halve marathon van Montferland op 17 januari 2027), elk met een testweek. Loopt door zonder einddatum. Defensie, wedstrijden, vakantie of ziekte passen het schema automatisch aan.
 - **Logboek**: alle trainingen per week, ophalen uit Garmin, zelf toevoegen en bewerken.
 - **Voortgang**: looptijd en langste loop per week tegen het plan, doelen, metingen (Cooper, 10 km, buikomtrek, gewicht, pull-ups, press).
 - **Instellingen**: intervals.icu, synchronisatie, back-up als JSON.
