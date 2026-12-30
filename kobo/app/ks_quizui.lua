@@ -134,27 +134,6 @@ local function categories(app)
     return UI.page(UI.vgroup(items), UI.buttonRow(row))
 end
 
-local function capitalsMenu(app)
-    local items = { UI.header("Hoofdsteden", function() app:back() end, "Tien vragen per keer, steeds andere landen.") }
-    table.insert(items, UI.row("De hele wereld", "Land bij hoofdstad en andersom", rec("cap:Wereld", "/10"), function()
-        app:go(M.run("Hoofdsteden: wereld", "cap:Wereld", function()
-            local a = Q.capitals(nil, 5, "cap")
-            for _, q in ipairs(Q.capitals(nil, 5, "land")) do a[#a + 1] = q end
-            return Q.shuffle(a)
-        end))
-    end))
-    for _, r in ipairs(REGIONS) do
-        table.insert(items, UI.row(r, nil, rec("cap:" .. r, "/10"), function()
-            app:go(M.run("Hoofdsteden: " .. r, "cap:" .. r, function()
-                local a = Q.capitals(r, 5, "cap")
-                for _, q in ipairs(Q.capitals(r, 5, "land")) do a[#a + 1] = q end
-                return Q.shuffle(a)
-            end))
-        end))
-    end
-    return UI.page(UI.vgroup(items))
-end
-
 function M.home(app)
     Q.load(dir())
     local wrongN = #Q.wrongList(1000)
@@ -162,9 +141,7 @@ function M.home(app)
     table.insert(items, UI.row("Snelle mix", "Tien vragen uit alle categorieën", rec("mix", "/10"), function()
         app:go(M.run("Snelle mix", "mix", function() return Q.pick(nil, 10) end))
     end))
-    table.insert(items, UI.row("Per categorie", "Geschiedenis, Defensie, sport en meer", "›", function() app.catPage = 1; app:go(categories) end))
-    table.insert(items, UI.row("Hoofdsteden", "Per werelddeel of de hele wereld", "›", function() app:go(capitalsMenu) end))
-    table.insert(items, UI.row("Topografie op de kaart", "Landen aanwijzen en herkennen", "›", function() app:go(require("ks_mapui").menu) end))
+    table.insert(items, UI.row("Per categorie", "Geschiedenis, politiek, religie en meer", "›", function() app.catPage = 1; app:go(categories) end))
     if wrongN > 0 then
         table.insert(items, UI.row("Fouten herhalen", wrongN .. " vragen die je fout had", "", function()
             app:go(M.run("Fouten herhalen", "wrong", function() return Q.wrongList(10) end))

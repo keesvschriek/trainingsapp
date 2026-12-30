@@ -64,7 +64,7 @@ export function lastDays(byDay: Map<ISODate, Metric[]>, n: number, today: ISODat
   });
 }
 
-// Pull-ups tussendoor: ma t/m vr, niet op dagen met Defensie, ziek of een ander blok.
+// Pull-ups tussendoor: ma t/m vr, niet op dagen met een module, ziek of een ander blok.
 export const PULLUP_SETS_PER_DAY = 5;
 export function pullupDay(plan: DayPlan): boolean {
   const blocking = plan.event && ['defensie', 'ziek', 'anders'].includes(plan.event.kind);

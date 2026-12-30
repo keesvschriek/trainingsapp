@@ -53,7 +53,7 @@ function D.page(app)
         }), { fill = true, border = 0, pad = UI.px(22) }),
     }
     local footer = UI.vgroup({
-        UI.text("Vrij vertaald uit het origineel. Elke dag een nieuwe tekst.", { size = 15, color = UI.INK2, width = UI.INNER() }),
+        UI.text("Vrij vertaald uit rechtenvrije bronnen. Elke dag een nieuwe tekst.", { size = 15, color = UI.INK2, width = UI.INNER() }),
         UI.vspace(10),
         UI.segmented({ "Ochtend", "Avond" }, evening and 2 or 1, function(i) app.dagMode = i == 2 and "avond" or "ochtend"; app:refresh() end),
     })

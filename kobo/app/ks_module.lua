@@ -1,4 +1,4 @@
--- Volgende Defensie-module: aftellen en paklijst. Zelfde gegevens als de telefoon-app
+-- Volgende module: aftellen en paklijst. Zelfde gegevens als de telefoon-app
 -- (blokken van het soort "defensie" en de tabel "pack").
 
 local UI = require("ks_ui")
@@ -6,7 +6,7 @@ local Sync = require("ks_sync")
 
 local M = {}
 
-M.START = { "Defensiepas", "Uniform en kistjes", "Sportkleding en loopschoenen", "Toiletspullen en handdoek", "Oplader en powerbank", "Notitieboek en pen", "Medicijnen", "Snacks en drinkfles" }
+M.START = { "Pas", "Uniform en kistjes", "Sportkleding en loopschoenen", "Toiletspullen en handdoek", "Oplader en powerbank", "Notitieboek en pen", "Medicijnen", "Snacks en drinkfles" }
 local MON = { "jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec" }
 local DAYS = { "zo", "ma", "di", "wo", "do", "vr", "za" }
 
@@ -51,7 +51,7 @@ function M.homeLine()
     local got, all = 0, 0
     for _, p in ipairs(Sync.list("pack")) do all = all + 1; if s[p.id] then got = got + 1 end end
     local when = d <= 0 and "nu bezig" or d == 1 and "morgen" or ("over " .. d .. " dagen")
-    return (m.label ~= "" and m.label or "Defensie") .. " " .. when .. (all > 0 and (" · paklijst " .. got .. "/" .. all) or "")
+    return (m.label ~= "" and m.label or "Module") .. " " .. when .. (all > 0 and (" · paklijst " .. got .. "/" .. all) or "")
 end
 
 function M.page(app)
@@ -59,10 +59,10 @@ function M.page(app)
     local m = M.next()
     if not m then
         return UI.page(UI.vgroup({ UI.header("Module", function() app:back() end),
-            UI.text("Geen module gepland. Zet je modules in de app op je telefoon: Meer, Schema, Blokken, soort Defensie.", { size = 18, width = W, color = UI.INK2 }) }))
+            UI.text("Geen module gepland. Zet je modules in de app op je telefoon: Meer, Schema, Blokken, soort Module.", { size = 18, width = W, color = UI.INK2 }) }))
     end
     local d = M.daysTo(m.start)
-    local items = { UI.header(m.label ~= "" and m.label or "Defensie", function() app:back() end, short(m.start) .. " t/m " .. short(m["end"])) }
+    local items = { UI.header(m.label ~= "" and m.label or "Module", function() app:back() end, short(m.start) .. " t/m " .. short(m["end"])) }
     table.insert(items, UI.card(UI.hgroup({
         UI.text(d > 0 and tostring(d) or "Nu", { font = "display", size = 48 }), UI.hspace(14),
         UI.text(d > 0 and (d == 1 and "dag te gaan" or "dagen te gaan") or "module is bezig", { size = 18, color = UI.INK2 }),

@@ -13,6 +13,8 @@ local R = {}
 R.PAGE = os.getenv("KEES_STUDY_SEND_URL") or "https://keesvschriek.github.io/trainingsapp/kobo/stuur.html"
 R.NTFY = os.getenv("KEES_STUDY_NTFY_URL") or "https://ntfy.sh/"
 R.MINUTES = 10
+--- 16 tekens uit 31: te veel mogelijkheden om te raden, ook voor de doorgeefdienst zelf.
+R.LEN = 16
 local ALPHA = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 
 local function sha() return require("ffi/sha2") end
@@ -20,15 +22,15 @@ local function sha() return require("ffi/sha2") end
 local function randomCode()
     local bytes
     local f = io.open("/dev/urandom", "rb")
-    if f then bytes = f:read(8); f:close() end
-    if not bytes or #bytes < 8 then
+    if f then bytes = f:read(R.LEN); f:close() end
+    if not bytes or #bytes < R.LEN then
         math.randomseed(os.time() + math.floor(os.clock() * 1e6))
         local t = {}
-        for i = 1, 8 do t[i] = string.char(math.random(0, 255)) end
+        for i = 1, R.LEN do t[i] = string.char(math.random(0, 255)) end
         bytes = table.concat(t)
     end
     local out = {}
-    for i = 1, 8 do
+    for i = 1, R.LEN do
         local n = bytes:byte(i) % #ALPHA + 1
         out[i] = ALPHA:sub(n, n)
     end
@@ -136,13 +138,13 @@ function R.screen(app)
         table.insert(items, UI.button("Terug", done, { width = W }))
         return UI.page(UI.vgroup(items))
     end
-    local codeText = sess.code:sub(1, 4) .. " " .. sess.code:sub(5, 8)
+    local codeText = sess.code:gsub("(....)", "%1 "):gsub(" $", "")
     local ok, QR = pcall(require, "ui/widget/qrwidget")
     if sess.opts.mode == "koppel" then
         -- makkelijkst: in de app op je telefoon de code overtypen
         table.insert(items, UI.text("Open de app K op je telefoon, tik rechtsboven op het tandwiel, kies Kobo koppelen en typ deze code met je wachtwoord:", { size = 18, width = W }))
         table.insert(items, UI.vspace(14))
-        table.insert(items, UI.card(UI.center(UI.text(codeText, { font = "display", size = 48 }), W - UI.px(40))))
+        table.insert(items, UI.card(UI.center(UI.text(codeText, { font = "display", size = 32 }), W - UI.px(40))))
         table.insert(items, UI.vspace(18))
         if ok then
             local q = UI.px(170)
@@ -164,7 +166,7 @@ function R.screen(app)
             UI.text(R.PAGE:gsub("^https://", ""), { size = 15, width = W - UI.px(40) }),
             UI.vspace(8),
             UI.text("en vul deze code in:", { size = 15, color = UI.INK2 }),
-            UI.text(codeText, { font = "display", size = 34 }),
+            UI.text(codeText, { font = "display", size = 28 }),
         })))
     end
     table.insert(items, UI.vspace(12))

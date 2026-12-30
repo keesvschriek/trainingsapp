@@ -128,7 +128,7 @@ export function weekReview(week: number, today: ISODate, d: ReviewData): WeekRev
         ? `Je hebt ${done} van de ${planned} trainingen gedaan. Het schema past.`
         : ratio >= 0.7
           ? `Je hebt ${done} van de ${planned} trainingen gedaan. Kijk of de gemiste dagen een patroon hebben.`
-          : `Je hebt ${done} van de ${planned} trainingen gedaan. Kijk of het schema past naast werk en Defensie, of dat er iets anders speelde.`;
+          : `Je hebt ${done} van de ${planned} trainingen gedaan. Kijk of het schema past naast werk en je modules, of dat er iets anders speelde.`;
 
   return {
     week, monday, sunday, planned, done, missed, openToday,

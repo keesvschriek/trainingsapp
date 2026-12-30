@@ -9,7 +9,7 @@ import { MoveSheet } from '../moves';
 import type { Move } from '../db';
 
 const KIND_LABEL: Record<BlockKind, string> = {
-  defensie: 'Defensie',
+  defensie: 'Module',
   wedstrijd: 'Wedstrijd of evenement',
   vakantie: 'Vakantie',
   ziek: 'Ziek of geblesseerd',
@@ -42,8 +42,8 @@ export function Schedule() {
 
   return (
     <>
-      <h2 style={{ marginTop: 4 }}>Defensie, wedstrijden en andere momenten</h2>
-      <p className="muted small">Defensie maakt die dagen rustdagen, de dag erna herstel en de rest van die week 30% lichter. Een wedstrijd vervangt de training van die dag.</p>
+      <h2 style={{ marginTop: 4 }}>Modules, wedstrijden en andere momenten</h2>
+      <p className="muted small">Een module maakt die dagen rustdagen, de dag erna herstel en de rest van die week 30% lichter. Een wedstrijd vervangt de training van die dag.</p>
       <div className="card">
         {events.length === 0 && <div className="muted small">Nog niets toegevoegd. Zet hier je AMO-modules, inzetten en wedstrijden.</div>}
         {events.map(b => (

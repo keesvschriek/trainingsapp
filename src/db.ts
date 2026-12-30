@@ -72,7 +72,7 @@ export interface Block extends Base {
   packed?: string[]; // ids uit de paklijst die al zijn ingepakt
 }
 
-/** Vaste paklijst voor Defensie-modules. */
+/** Vaste paklijst voor modules. */
 export interface PackItem extends Base {
   text: string;
   order: number;

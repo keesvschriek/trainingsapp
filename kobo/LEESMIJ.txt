@@ -2,11 +2,11 @@ Kees Personal op de Kobo
 
 Een eigen omgeving voor je Kobo Elipsa 2E. Op het beginscherm de dagtekst, je
 training van vandaag, je gewoontes en het nieuws, en onderaan zes apps:
-- Kees Study: schaaklessen, tegen de computer spelen, quiz en topografie op de kaart
+- Kees Study: schaaklessen, tegen de computer spelen, leerkaarten en quiz
 - Sport: training uit intervals.icu, deze week, je vorm en een intervaltimer
-- Ontwikkeling: dagtekst (ochtend en avond) en gewoontes
-- Nieuws: krant van de NOS, ochtend- en avondeditie, offline te lezen
-- Lezen: terug naar je Kobo-boeken
+- Groei: opvolgen, notities, agenda, je week en gewoontes
+- Nieuws: krant van de NOS, één keer per dag, offline te lezen
+- Lezen: stukken, The Red Hand Files, Op deze dag en je Kobo-boeken
 - Instellingen: lettergrootte, slapen, schermtijd, sport, nieuws, back-ups en bijwerken
 Rechtsboven ververs je het scherm (één flits), het huisje brengt je terug.
 
@@ -54,16 +54,17 @@ Verwijder op de Kobo:
 VANAF JE TELEFOON NAAR DE KOBO
 Zo zet je een link of tekst (bijvoorbeeld je Zermelo-roosterlink) op de Kobo zonder te typen.
 1. Kobo en telefoon hebben allebei internet nodig. Hetzelfde wifi-netwerk is niet nodig.
-2. Kobo: Instellingen, Rooster, Vanaf je telefoon. Er verschijnt een QR-code en een code van 8 tekens.
+2. Kobo: Instellingen, Rooster, Vanaf je telefoon. Er verschijnt een QR-code en een code van 16 tekens.
 3. Telefoon: scan de QR-code met de camera en open de pagina "Naar de Kobo". De code staat er al in.
    Geen camera? Ga naar keesvschriek.github.io/trainingsapp/kobo/stuur.html en typ de code over.
 4. Plak de link en tik op Versturen.
 5. Binnen een paar seconden staat er Gelukt op de Kobo. Tik op Klaar, daarna op Nu ophalen.
 De Kobo wacht 10 minuten. De tekst gaat versleuteld via ntfy.sh; alleen de Kobo met deze code kan hem lezen.
 Lukt het niet, dan kan het ook met de kabel: zet de link in rooster-link.txt in de hoofdmap van de Kobo.
+Voor de agenda van FamilyWall heet dat bestand agenda-link.txt. Zo gaat de link nergens via internet langs.
 
 KOBO KOPPELEN AAN DE TELEFOON-APP
-1. Kobo: Instellingen, Telefoon-app, Koppelen. De Kobo toont een code van 8 tekens.
+1. Kobo: Instellingen, Telefoon-app, Koppelen. De Kobo toont een code van 16 tekens.
 2. Telefoon: app K, tandwiel rechtsboven, Kobo koppelen. Typ de code en je wachtwoord, tik op Koppel de Kobo.
 3. Op de Kobo staat Gelukt. Training en check-in lopen vanaf nu vanzelf gelijk.
 De Kobo bewaart je wachtwoord niet. Geen app bij de hand: scan de QR-code op de Kobo en vul alles in de browser in.
@@ -79,7 +80,3 @@ op basis van OpenSubtitles), gefilterd op de woordenlijst van OpenTaal (dictiona
 RADIONIEUWS VAN DEZE DAG
 De berichten komen uit de ANP Radiobulletins van de Koninklijke Bibliotheek (Delpher). De Kobo haalt ze zelf op,
 alleen om te lezen. De tekst is automatisch gelezen van typoscripten, dus er zitten leesfouten in.
-
-BRONNEN TIJDREIS EN WAT VERANDERT ER
-Tijdreis gebruikt de historische topografische kaarten van het Kadaster, via de kaartdiensten van topotijdreis.nl (Esri Nederland).
-Plekken zoeken gaat via de PDOK Locatieserver. Wat verandert er komt uit de open data van officielebekendmakingen.nl (repository.overheid.nl).

@@ -128,15 +128,6 @@ Q = [
 ("sport", "Welke Nederlander werd in 1935 wereldkampioen schaken?", ["Max Euwe", "Jan Timman", "Anish Giri", "Hans Ree"], "Hij versloeg Aljechin."),
 ("sport", "Welke Noorse schaker was van 2013 tot 2023 wereldkampioen?", ["Magnus Carlsen", "Viswanathan Anand", "Garry Kasparov", "Fabiano Caruana"], "Hij zag in 2023 af van titelverdediging."),
 ("sport", "Wat is het snelste schaaktempo van deze vier?", ["Bullet", "Blitz", "Rapid", "Klassiek"], "Bullet is meestal één minuut per speler."),
-# --- defensie (openbare basiskennis)
-("defensie", "Waar staat KCT voor?", ["Korps Commandotroepen", "Koninklijk Commando Team", "Korps Centrale Training", "Koninklijke Cavalerie Troepen"], "De speciale eenheid van de Landmacht, gevestigd in Roosendaal."),
-("defensie", "Welk gevechtsvliegtuig gebruikt de Nederlandse luchtmacht sinds de F-16?", ["F-35 Lightning II", "Eurofighter Typhoon", "Rafale", "Gripen"], "De F-16 is in 2024 uitgefaseerd bij de luchtmacht."),
-("defensie", "Wat is de hoogste rang bij de Koninklijke Marechaussee?", ["Luitenant-generaal", "Generaal", "Kolonel", "Commandeur"], "Gelijk aan een driesterrengeneraal."),
-("defensie", "Wat is artikel 5 van het NAVO-verdrag?", ["Een aanval op één lid geldt als aanval op allen", "Elk lid moet 2% uitgeven", "Nieuwe leden moeten unaniem worden toegelaten", "Kernwapens mogen alleen worden ingezet met toestemming van allen"], "Alleen ingeroepen na 9/11."),
-("defensie", "Wat is een 'sitrep'?", ["Een situatierapport", "Een reparatieverzoek", "Een oefenschema", "Een bevelvoeringscode"], "Kort verslag van de actuele situatie."),
-("exercitie", "Wat doe je op het commando 'IN DE HOUDING STAAT' nadat je de groet bracht?", ["De rechterarm in één tel terug, hand tot vuist", "Rechtsomkeert maken", "De eerste rust aannemen", "Naar links kijken"], "Daarna sta je weer in de houding."),
-("zhkh", "Wat doe je eerst als je een gewonde aantreft in een onveilige situatie?", ["Zorgen voor je eigen veiligheid en die van de omgeving", "Direct de luchtweg vrijmaken", "De gewonde ondervragen", "Een infuus aanleggen"], "Een tweede gewonde helpt niemand."),
-("zhkh", "Waarom draai je een bewusteloze gewonde in de stabiele zijligging?", ["Zodat braaksel of bloed de luchtweg niet blokkeert", "Om bloedingen te stoppen", "Om onderkoeling te voorkomen", "Zodat hij sneller wakker wordt"], "Bij vermoeden van wervelletsel ga je extra voorzichtig te werk."),
 # --- aanvulling
 ("geschiedenis", "Wat was de Hanze?", ["Een samenwerking van handelssteden rond de Noord- en Oostzee", "Een ridderorde", "Een kloosterorde", "Een Romeinse provincie"], "Kampen, Deventer en Zutphen hoorden erbij."),
 ("geschiedenis", "Welke graaf van Holland liet het Binnenhof aanleggen, volgens de overlevering?", ["Floris V en zijn vader Willem II", "Karel de Stoute", "Filips de Goede", "Jan van Nassau"], "De Ridderzaal stamt uit de 13e eeuw."),

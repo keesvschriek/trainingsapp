@@ -27,12 +27,14 @@ export async function koboEncrypt(code: string, text: string) {
   return 'v1.' + btoa(bin) + '.' + mac;
 }
 
+/** Lengte van de koppelcode. Lang genoeg om niet te raden te zijn. */
+export const CODE_LEN = 16;
 export const cleanCode = (c: string) => c.toUpperCase().replace(/[^A-Z0-9]/g, '');
 
 /** Stuur de koppelgegevens naar de Kobo die deze code toont. */
 export async function linkKobo(code: string, cfg: { url: string; key: string; email: string; pw: string }) {
   const c = cleanCode(code);
-  if (c.length !== 8) throw new Error('De code op de Kobo heeft 8 tekens.');
+  if (c.length !== CODE_LEN) throw new Error(`De code op de Kobo heeft ${CODE_LEN} tekens. Zie je er 8? Werk dan eerst de Kobo bij.`);
   const body = await koboEncrypt(c, JSON.stringify({ t: 'koppel', url: cfg.url, key: cfg.key, email: cfg.email, pw: cfg.pw }));
   const r = await fetch(NTFY + (await koboTopic(c)), { method: 'POST', body });
   if (!r.ok) throw new Error(`Versturen lukte niet (${r.status}).`);

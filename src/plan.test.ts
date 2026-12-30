@@ -15,16 +15,16 @@ describe('schema', () => {
     expect(isTestWeek(18)).toBe(false);
   });
 
-  it('eerste testweek valt na de halve marathon en de herstelweek (25 januari 2027)', () => {
+  it('eerste testweek valt na de wedstrijd en de rustige week', () => {
     expect(nextTestWeek('2026-11-20')).toBe('2027-01-25');
   });
 
-  it('halve marathon Montferland op zondag 17 januari, dag ervoor kort', () => {
+  it('10 km-wedstrijd op de zondag van week 9, dag ervoor kort', () => {
     expect(planForDay('2027-01-17').items[0].kind).toBe('race');
     expect(planForDay('2027-01-16').items[0].minutes).toBe(20);
     expect(weekSpec(9).light).toBe(true);
     expect(weekSpec(10).light).toBe(true);
-    expect(planForDay('2027-01-02').items[0].minutes).toBe(120);
+    expect(planForDay('2027-01-02').items[0].minutes).toBe(90);
   });
 
   it('loopt eindeloos door zonder fouten', () => {
@@ -77,10 +77,10 @@ describe('schema', () => {
     }
   });
 
-  it('Defensieblok maakt dagen rust en de week lichter', () => {
+  it('Een module maakt dagen rust en de week lichter', () => {
     const blocks: Block[] = [{ id: 'x', start: '2026-12-03', end: '2026-12-05', label: 'Oefening', kind: 'defensie', updatedAt: 0 }];
     expect(planForDay('2026-12-03', blocks).items[0].title).toBe('Oefening');
-    expect(planForDay('2026-12-06', blocks).items[0].title).toBe('Herstel na Defensie');
+    expect(planForDay('2026-12-06', blocks).items[0].title).toBe('Herstel na je module');
     expect(planForDay('2026-12-01', blocks).items[0].minutes).toBe(30);
   });
 

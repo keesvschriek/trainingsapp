@@ -109,32 +109,6 @@ function Q.wrongList(n)
     return out
 end
 
---- Hoofdsteden: gegenereerde vragen. dir = "cap" (land -> hoofdstad) of "land".
-function Q.capitals(region, n, dir)
-    local pool = {}
-    for _, c in ipairs(data.countries) do if not region or c.region == region then pool[#pool + 1] = c end end
-    shuffle(pool)
-    local out = {}
-    for i = 1, math.min(n, #pool) do
-        local c = pool[i]
-        local others, used = {}, { [c] = true }
-        local tries = 0
-        while #others < 3 and tries < 200 do
-            tries = tries + 1
-            local o = pool[math.random(#pool)]
-            if not used[o] and o.cap ~= c.cap then used[o] = true; others[#others + 1] = o end
-        end
-        if #others < 3 then break end
-        if dir == "land" then
-            out[#out + 1] = { id = "gen:land:" .. c.name, cat = "aardrijkskunde", q = c.cap .. " is de hoofdstad van:", a = { c.name, others[1].name, others[2].name, others[3].name }, why = "" }
-        else
-            out[#out + 1] = { id = "gen:cap:" .. c.name, cat = "aardrijkskunde", q = "Wat is de hoofdstad van " .. c.name .. "?", a = { c.cap, others[1].cap, others[2].cap, others[3].cap },
-                why = #c.capAll > 1 and (c.name .. " heeft meer dan één hoofdstad of naam: " .. table.concat(c.capAll, ", ") .. ".") or "" }
-        end
-    end
-    return out
-end
-
 function Q.answered(q, right)
     local stats = Store.get("quiz.stats", { answered = 0, correct = 0, days = {} })
     stats.answered = stats.answered + 1

@@ -74,13 +74,13 @@ if (mode === "koppel") {
   document.querySelector("p").textContent = "Vul de gegevens van je Kees Study-account in en tik op Versturen.";
   try { const m = JSON.parse(localStorage.getItem("ks-koppel") || "{}"); K("u").value = m.url || ""; K("k").value = m.key || ""; K("e").value = m.email || ""; } catch {}
 }
-if (fromHash) { const v = clean(fromHash); c.value = v.slice(0, 4) + " " + v.slice(4); history.replaceState(null, "", location.pathname); }
+if (fromHash) { const v = clean(fromHash); c.value = v.replace(/(.{4})(?=.)/g, "$1 "); history.replaceState(null, "", location.pathname); }
 document.getElementById("f").addEventListener("submit", async (e) => {
   e.preventDefault();
   const code = clean(c.value);
   let text = t.value.trim();
   m.className = "msg err";
-  if (code.length !== 8) { m.textContent = "Vul de code van 8 tekens in die op de Kobo staat."; return; }
+  if (code.length !== 16) { m.textContent = "Vul de code van 16 tekens in die op de Kobo staat. Zie je er 8? Werk dan eerst de Kobo bij."; return; }
   if (mode === "koppel") {
     const url = K("u").value.trim(), key = K("k").value.replace(/\s/g, ""), email = K("e").value.trim(), pw = K("p").value;
     if (!/^https:\/\//.test(url) || !key || !email || !pw) { m.textContent = "Vul alle vier de velden in."; return; }
@@ -94,7 +94,7 @@ document.getElementById("f").addEventListener("submit", async (e) => {
     m.className = "msg ok"; m.textContent = "Verstuurd. Binnen een paar seconden staat het op de Kobo.";
     t.value = ""; K("p").value = "";
   } catch (err) {
-    m.className = "msg err"; m.textContent = "Versturen lukte niet (" + err.message + "). Controleer je internet en probeer het nog eens.";
+    m.className = "msg err"; m.textContent = "Versturen lukte niet (" + err.message + "). Vaak houdt een adblocker, VPN of privé-DNS op je telefoon ntfy.sh tegen. Zet die even uit en probeer het opnieuw.";
   } finally { b.disabled = false; }
 });
 c.addEventListener("input", () => { m.textContent = ""; });

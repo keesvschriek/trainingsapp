@@ -40,15 +40,12 @@ end
 
 --- Laatst gelezen stuk onthouden, voor Verder lezen.
 function A.setLastRead(v) Store.set("last.read", v) end
-function A.lastRead() local v = Store.get("last.read"); return type(v) == "table" and v or nil end
+function A.lastRead() local v = Store.get("last.read"); return type(v) == "table" and v.kind ~= "frag" and v or nil end
 
 function A.continueReading(app)
     local v = A.lastRead()
     if v and v.kind == "doc" and v.name then
         require("ks_reading").open(app, { name = v.name, title = v.title })
-    elseif v and v.kind == "frag" then
-        app.fragBook = v.book
-        app:go(require("ks_fragment").page)
     else
         app:go(require("ks_main").readFolder)
     end

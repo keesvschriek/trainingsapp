@@ -227,6 +227,47 @@ function R.wikiNow(title)
     return true, { name = name, title = realTitle }
 end
 
+-- Stuk van de week: een vaste, met de hand gekozen lijst. Elke week één erbij, de eerste drie meteen.
+R.WEEKLY = {
+    { "Stanislav Petrov", "Geschiedenis" }, { "De mythe van Sisyphus", "Filosofie" }, { "Nick Cave", "Muziek" },
+    { "Moderne Devotie", "Religie" }, { "Slag op de Mookerheide", "Geschiedenis" }, { "Leonard Cohen", "Muziek" },
+    { "Simone Weil", "Filosofie" }, { "Cubacrisis van 1962", "Geschiedenis" }, { "Thomas a Kempis", "Religie" },
+    { "Blues", "Muziek" }, { "Vrede van Nijmegen", "Geschiedenis" }, { "Allegorie van de grot", "Filosofie" },
+    { "Symfonie nr. 7 (Sjostakovitsj)", "Muziek" }, { "Titus Brandsma", "Religie" }, { "Dolkstootlegende", "Geschiedenis" },
+    { "Johnny Cash", "Muziek" }, { "Albert Camus", "Filosofie" }, { "Geert Grote", "Religie" },
+    { "Karel van Gelre", "Geschiedenis" }, { "Joy Division", "Muziek" }, { "Eichmann in Jeruzalem", "Filosofie" },
+    { "Praagse Lente", "Geschiedenis" }, { "Job (boek)", "Religie" }, { "Gregoriaanse muziek", "Muziek" },
+    { "Hannah Arendt", "Filosofie" }, { "Operatie Varsity", "Geschiedenis" }, { "Franciscus van Assisi", "Religie" },
+    { "Tom Waits", "Muziek" }, { "Marcus Aurelius", "Filosofie" }, { "Slag om Arnhem", "Geschiedenis" },
+    { "Augustinus van Hippo", "Religie" }, { "Protestlied", "Muziek" }, { "Vrede van Münster", "Geschiedenis" },
+    { "Søren Kierkegaard", "Filosofie" }, { "Beeldenstorm", "Religie" }, { "Berlijnse Muur", "Geschiedenis" },
+    { "Nick Cave and the Bad Seeds", "Muziek" }, { "Existentialisme", "Filosofie" }, { "Rampjaar 1672", "Geschiedenis" },
+    { "Anabaptisme", "Religie" }, { "Proces van Neurenberg", "Geschiedenis" },
+}
+local function weekKey() local tm = os.date("*t"); return math.floor((os.time{ year = tm.year, month = tm.month, day = tm.day, hour = 12 } / 86400 + 3) / 7) end
+
+function R.weeklyDue()
+    local n = Store.get("weekly.n", 0)
+    return n < #R.WEEKLY and (n < 3 or Store.get("weekly.week") ~= weekKey())
+end
+
+--- Eén stuk ophalen. Geeft true als er meteen nog een mag (de eerste drie).
+function R.weeklyStep()
+    if not R.weeklyDue() then return false end
+    local n = Store.get("weekly.n", 0) + 1
+    local w = R.WEEKLY[n]
+    local ok, item, err = R.wikiNow(w[1])
+    if ok then
+        local all = meta()
+        if all[item.name] then all[item.name].sub = "Stuk van de week · " .. w[2]; Store.set("read.meta", all) end
+        Store.set("weekly.week", weekKey())
+    elseif err ~= "Artikel niet gevonden." then
+        return false -- geen verbinding: volgende ronde opnieuw
+    end
+    Store.set("weekly.n", n)
+    return R.weeklyDue()
+end
+
 --- Wikipedia-artikel ophalen en bewaren als stuk om te lezen. onDone(ok, item, err)
 function R.saveWikipedia(app, title, onDone)
     require("ks_net").online(function() onDone(R.wikiNow(title)) end, { onFail = function(m) onDone(false, nil, m) end })

@@ -1,7 +1,7 @@
 # Kees Personal: plan
 
 Richtlijn: de projectopdracht "Kobo Elipsa 2E Personal Edition" (nov 2026), aangepast aan wat Kees zelf koos.
-Vaste regels: niets bestaands weghalen, nooit gebruikersgegevens overschrijven, alles offline bruikbaar,
+Vaste regels: liever minder dan meer (30 dec 2026: leerstof, topografie, Tijdreis, Wikirace en fragmenten eruit), nooit gebruikersgegevens overschrijven, alles offline bruikbaar,
 rustig zwart-wit ontwerp met grote tikvlakken, alleen gedeeltelijke verversing, elke module los zodat een fout de rest niet raakt,
 en alleen echte testresultaten melden.
 
@@ -12,7 +12,7 @@ en alleen echte testresultaten melden.
 - Bijwerken via wifi: `manifest.json` op GitHub Pages met versie, wijzigingen en md5 per bestand; vorige versie in `app/.backup`.
 
 ## Klaar
-- Kees Study (map): schaken leren, tegen de computer, quiz, topografie
+- Kees Study (map): schaken leren, tegen de computer, leerkaarten, quiz
 - Beginscherm met mappen, statusbalk (tijd, batterij, wifi, schermtijd)
 - Dagtekst (ochtend/avond), gewoontes (reeksen, 7 en 30 dagen)
 - Instellingen: lettergrootte (vier stappen, schermen die niet passen worden automatisch iets compacter), automatisch slapen, schermtijd, back-ups
@@ -20,7 +20,7 @@ en alleen echte testresultaten melden.
 
 - Nieuw ontwerp (Inter, iconen, kaarten), verversknop en home-knop
 - Sport: intervals.icu (vandaag, komende dagen, week, vorm) en intervaltimer
-- Krant: NOS-feeds, ochtend- en avondeditie automatisch, offline lezen
+- Krant: NOS-feeds, één keer per dag, offline lezen
 
 - Sport: schema van twee weken en per dag bladeren; kracht en tests als notitie via de telefoon-app
 - Toolbox: rekenmachine, stopwatch, tempo berekenen, omrekenen, wereldklok, intervaltimer

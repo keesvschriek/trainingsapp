@@ -1,4 +1,4 @@
--- Je week in één blik: rooster, training, Defensie-module en opvolgpunten per dag.
+-- Je week in één blik: rooster, training, module en opvolgpunten per dag.
 -- Op zondag (vanaf 12:00) is dat de komende week, anders de lopende week.
 -- Doorschuiven: een trainingsdag ruilen (wordt een verschuiving in het schema van de app,
 -- die zet het daarna in intervals.icu en op je Garmin) of een punt naar een andere dag.
@@ -134,7 +134,7 @@ function Wk.page(app)
         local parts = {}
         local ll = lessonLine(lessons)
         if ll then table.insert(parts, ll) end
-        table.insert(parts, mod and ("Module: " .. (mod.label ~= "" and mod.label or "Defensie")) or trainingLine(tr))
+        table.insert(parts, mod and ("Module: " .. (mod.label ~= "" and mod.label or "Module")) or trainingLine(tr))
         if #pts > 0 then table.insert(parts, #pts == 1 and "1 punt" or (#pts .. " punten")) end
         local isToday = d == today
         local past = d < today
@@ -211,7 +211,7 @@ function Wk.day(app)
     local mod = Wk.module(d)
     table.insert(items, UI.section("Training", W))
     if mod then
-        table.insert(items, UI.text("Module: " .. (mod.label ~= "" and mod.label or "Defensie") .. ". Het schema plant hier geen training.", { size = 17, width = W, color = UI.INK2 }))
+        table.insert(items, UI.text("Module: " .. (mod.label ~= "" and mod.label or "Module") .. ". Het schema plant hier geen training.", { size = 17, width = W, color = UI.INK2 }))
     else
         local tr = Wk.training(d)
         table.insert(items, UI.text(trainingLine(tr), { size = 18, font = "medium", width = W }))

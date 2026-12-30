@@ -25,7 +25,7 @@ describe('vragenbank', () => {
     expect(new Set(BANK.map(q => q.q)).size).toBe(BANK.length);
   });
   it('is flink gevuld en dekt elke categorie', () => {
-    expect(BANK.length).toBeGreaterThan(550);
+    expect(BANK.length).toBeGreaterThan(450);
     for (const c of CATS) expect(BANK.filter(q => q.cat === c.key).length, c.key).toBeGreaterThanOrEqual(8);
   });
   it('geen gedachtestreepjes in teksten', () => {
@@ -87,7 +87,6 @@ describe('lijstjes', () => {
     const by = Object.fromEntries(LISTS.map(l => [l.key, l]));
     expect(by.provincies.items.length).toBe(12);
     expect(by.eu.items.length).toBe(27);
-    expect(by['navo-alfabet'].items.length).toBe(26);
     expect(by.g7.items.length).toBe(7);
     expect(by['buren-de'].items.length).toBe(9);
     expect(by.planeten.items.length).toBe(8);

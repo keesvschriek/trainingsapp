@@ -4,7 +4,7 @@ import { ALL_CATS, pick } from './trivia';
 
 describe('trivia', () => {
   it('heeft genoeg goede vragen, zonder dubbele antwoorden', () => {
-    expect(QUESTIONS.length).toBeGreaterThan(150);
+    expect(QUESTIONS.length).toBeGreaterThan(120);
     for (const q of QUESTIONS) {
       expect(new Set(q.a).size, q.q).toBe(4);
       expect(q.why.length, q.q).toBeGreaterThan(5);

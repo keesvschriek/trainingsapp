@@ -200,14 +200,11 @@ local function remember(name) Store.set("last.module", name) end
 function M.studyFolder(app)
     local QuizUI = require("ks_quizui")
     local items = {
-        UI.header("Kees Study", function() app:back() end, "Leren, schaken, kaarten en puzzels"),
-        UI.row("Leerlijnen", safe(require("ks_leer").summary, "NAVO, Defensie, Geschiedenis, Topografie"), "›", function() remember("Leerlijnen"); app:go(require("ks_leer").home) end, nil, "school"),
+        UI.header("Kees Study", function() app:back() end, "Leren, schaken en puzzels"),
+        UI.row("Leerlijnen", safe(require("ks_leer").summary, "Geschiedenis en je eigen stof"), "›", function() remember("Leerlijnen"); app:go(require("ks_leer").home) end, nil, "school"),
         UI.row("Leerkaarten", safe(require("ks_cards").summary, ""), "›", function() remember("Leerkaarten"); app:go(require("ks_cards").home) end, nil, "brain"),
         UI.row("Quiz", safe(QuizUI.summary, ""), "›", function() remember("Quiz"); app:go(QuizUI.home) end, nil, "help"),
         UI.row("Schaken", "Lessen, tegen de computer en de puzzel van de dag", "›", function() app:go(M.chessFolder) end, nil, "chess"),
-        UI.row("Topografie op de kaart", "Landen aanwijzen en herkennen, per werelddeel", "›", function() remember("Topografie"); app:go(require("ks_mapui").menu) end, nil, "earth"),
-        UI.row("Tijdreis", safe(require("ks_tijdreis").summary, ""), "›", function() remember("Tijdreis"); app.trMap = nil; app:go(require("ks_tijdreis").page) end, nil, "map"),
-        UI.row("Wikirace", safe(require("ks_wikirace").summary, ""), "›", function() remember("Wikirace"); require("ks_wikirace").start(app) end, nil, "web"),
         UI.row("Puzzels", "Woordzoeker en tijdlijn", "›", function() app:go(M.puzzleFolder) end, nil, "list_checks"),
     }
     return UI.page(UI.vgroup(items))
@@ -240,11 +237,10 @@ function M.puzzleFolder(app)
     }))
 end
 
---- Map "Lezen": fragmenten, te lezen, en je eigen boeken.
+--- Map "Lezen": stukken, brieven, geschiedenis en je eigen boeken.
 function M.readFolder(app)
     local items = {
         UI.header("Lezen", function() app:back() end, "Rustig lezen, zonder scrollen"),
-        UI.row("Fragment van de dag", safe(require("ks_fragment").summary, ""), "›", function() app:go(require("ks_fragment").page) end, nil, "feather"),
         UI.row("Te lezen", safe(require("ks_reading").summary, ""), "›", function() app.readPg = 1; app:go(require("ks_reading").page) end, nil, "news"),
         UI.row("Op deze dag", safe(require("ks_otd").summary, ""), "›", function() app.otdPg = 1; app:go(require("ks_otd").page) end, nil, "history"),
         UI.row("Radionieuws van deze dag", safe(require("ks_radio").summary, ""), "›", function() require("ks_radio").start(app) end, nil, "news"),
@@ -257,9 +253,7 @@ end
 
 --- Map "Ontwikkeling": dagtekst en gewoontes.
 function M.growFolder(app)
-    local D = require("ks_dagtekst")
     local H = require("ks_habits")
-    local who = safe(D.summary, "")
     local done, total = safe(H.summary, 0)
     local items = {
         UI.header("Ontwikkeling", function() app:back() end, "Elke dag een beetje"),
@@ -267,9 +261,7 @@ function M.growFolder(app)
         UI.row("Notities", safe(require("ks_notes").summary, ""), "›", function() app.noteFolder = nil; app.notePg = 1; app:go(require("ks_notes").page) end, nil, "pencil"),
         UI.row("Agenda", safe(require("ks_agenda").summary, ""), "›", function() app.agPg = 1; app:go(require("ks_agenda").page) end, nil, "calendar"),
         UI.row("Je week", "Rooster, training en punten per dag", "›", function() app.weekMon = nil; app:go(require("ks_week").page) end, nil, "calendar"),
-        UI.row("Defensie-module", safe(require("ks_module").homeLine, nil) or "Aftellen en paklijst", "›", function() app:go(require("ks_module").page) end, nil, "flag"),
         UI.row("Dag afsluiten", safe(require("ks_avond").summary, ""), "›", function() app:go(require("ks_avond").page) end, nil, "moon"),
-        UI.row("Dagtekst", "Vandaag: " .. tostring(who), "›", function() remember("Dagtekst"); app:go(D.page) end, nil, "quote"),
         UI.row("Gewoontes", ("%d van %d gedaan vandaag"):format(done or 0, total or 0), "›", function() remember("Gewoontes"); app:go(H.page) end, nil, "list_checks"),
     }
     return UI.page(UI.vgroup(items))
@@ -366,7 +358,7 @@ local function homePage(app)
             local C = require("ks_cards")
             local row1 = {
                 half_card("moon", "Dag afsluiten", (e and e.done) and "Afgesloten" or "Hoe was je dag?", safe(A.summary, ""), function() app:go(A.page) end),
-                half_card("book", "Verder lezen", lr and lr.title or "Iets om te lezen", lr and (lr.kind == "frag" and "Fragment van de dag" or "Te lezen") or "Fragment, stukken, Op deze dag", function() A.continueReading(app) end),
+                half_card("book", "Verder lezen", lr and lr.title or "Iets om te lezen", lr and "Te lezen" or "Stukken, brieven, Op deze dag", function() A.continueReading(app) end),
             }
             local row2 = {
                 half_card("brain", "Kort leren", "10 leerkaarten", safe(C.summary, ""), function() C.ten(app) end),

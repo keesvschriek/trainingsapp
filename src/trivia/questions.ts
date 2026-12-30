@@ -1,7 +1,7 @@
 // Triviavragen voor in de rustpauze. Het eerste antwoord is steeds het goede; de app husselt de volgorde.
 // Alleen vaststaande feiten, geen records of cijfers die snel veranderen.
 
-export type Category = 'geschiedenis' | 'politiek' | 'aardrijkskunde' | 'sport' | 'wetenschap' | 'ict' | 'cultuur' | 'defensie';
+export type Category = 'geschiedenis' | 'politiek' | 'aardrijkskunde' | 'sport' | 'wetenschap' | 'ict' | 'cultuur';
 
 export const CATEGORY_NAMES: Record<Category, string> = {
   geschiedenis: 'Geschiedenis',
@@ -11,7 +11,6 @@ export const CATEGORY_NAMES: Record<Category, string> = {
   wetenschap: 'Wetenschap en lichaam',
   ict: 'Techniek en ICT',
   cultuur: 'Taal en cultuur',
-  defensie: 'Defensie en veiligheid',
 };
 
 export interface Question {
@@ -178,24 +177,6 @@ const RAW: Record<Category, Raw[]> = {
     ['Wie schreef De aanslag?', ['Harry Mulisch', 'Jan Wolkers', 'Willem Frederik Hermans', 'Hugo Claus'], 'De roman uit 1982 speelt in en na de Hongerwinter.'],
     ['Wat is de moraal van "wie het laatst lacht, lacht het best"?', ['Pas aan het eind zie je wie gelijk had', 'Lachen is gezond', 'Je moet niet om anderen lachen', 'Wie geduld heeft wint altijd'], 'Een vroege overwinning zegt nog niets.'],
     ['Wat betekent "de kat uit de boom kijken"?', ['Eerst afwachten hoe iets loopt', 'Iemand bespioneren', 'Een probleem vermijden', 'Snel een besluit nemen'], 'Je doet pas iets als je ziet hoe het uitpakt.'],
-  ],
-  defensie: [
-    ['Uit hoeveel krijgsmachtdelen bestaat de Nederlandse krijgsmacht?', ['4', '3', '5', '2'], 'Landmacht, Marine, Luchtmacht en Marechaussee.'],
-    ['Welk gevechtsvliegtuig volgde bij de Koninklijke Luchtmacht de F-16 op?', ['De F-35', 'De Eurofighter', 'De Rafale', 'De Gripen'], 'De F-35 Lightning II.'],
-    ['In welk jaar werd de NAVO opgericht?', ['1949', '1945', '1955', '1961'], 'Nederland was een van de twaalf oprichters.'],
-    ['Waar gaat artikel 5 van het NAVO-verdrag over?', ['Een aanval op één lid is een aanval op allen', 'De bijdrage van 2% van het bbp', 'Het toetreden van nieuwe leden', 'Het uittreden uit de NAVO'], 'Het werd één keer ingeroepen, na 11 september 2001.'],
-    ['Waar staat het hoofdkwartier van de NAVO?', ['Brussel', 'Den Haag', 'Mons', 'Washington'], 'In Mons staat SHAPE, het militaire hoofdkwartier.'],
-    ['Welk woord hoort bij de D in het NAVO-spellingsalfabet?', ['Delta', 'David', 'Dirk', 'Dora'], 'A Alpha, B Bravo, C Charlie, D Delta.'],
-    ['Welk woord hoort bij de K in het NAVO-spellingsalfabet?', ['Kilo', 'King', 'Karel', 'Kappa'], 'Karel hoort bij het oude Nederlandse spellingsalfabet.'],
-    ['Welk woord hoort bij de Q in het NAVO-spellingsalfabet?', ['Quebec', 'Queen', 'Quatro', 'Quintus'], 'Q Quebec, R Romeo.'],
-    ['Welke eenheid draagt de groene baret?', ['Het Korps Commandotroepen', 'De Luchtmobiele Brigade', 'Het Korps Mariniers', 'De Koninklijke Marechaussee'], 'Mariniers dragen een donkerblauwe baret.'],
-    ['Welke eenheid draagt de bordeauxrode baret?', ['11 Luchtmobiele Brigade', 'Het Korps Commandotroepen', 'De Pantserinfanterie', 'De Artillerie'], 'De Luchtmobiele Brigade is gelegerd in Schaarsbergen.'],
-    ['Wat is de Koninklijke Marechaussee?', ['Een politieorganisatie met militaire status', 'Een onderdeel van de Marine', 'De lijfwacht van de koning', 'Een reservistenorganisatie'], 'Ze bewaakt onder meer de grenzen en Schiphol.'],
-    ['Wat is de hoogste militaire functie in Nederland?', ['Commandant der Strijdkrachten', 'Inspecteur-generaal der Krijgsmacht', 'Minister van Defensie', 'Commandant Landstrijdkrachten'], 'De minister is politiek verantwoordelijk, geen militair.'],
-    ['In welk jaar viel de enclave Srebrenica?', ['1995', '1993', '1999', '1991'], 'In juli 1995, terwijl Dutchbat daar gelegerd was.'],
-    ['Wanneer is het Nederlandse Veteranendag?', ['De laatste zaterdag van juni', '4 mei', '5 mei', '11 november'], 'In Den Haag, met een defilé.'],
-    ['Waar staat de afkorting AMO voor bij Defensie?', ['Algemene Militaire Opleiding', 'Aanvullende Militaire Oefening', 'Algemeen Militair Onderwijs', 'Actieve Militaire Operatie'], 'De basisopleiding die elke militair volgt.'],
-    ['Welk woord hoort bij de W in het NAVO-spellingsalfabet?', ['Whiskey', 'Willem', 'Wolf', 'Water'], 'X is X-ray, Y is Yankee, Z is Zulu.'],
   ],
 };
 

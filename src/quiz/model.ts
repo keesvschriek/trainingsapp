@@ -14,7 +14,7 @@ export interface MC {
 
 export interface CatInfo { key: string; name: string; group: string }
 
-export const GROUPS = ['Wereld en geschiedenis', 'Maatschappij', 'Wetenschap en techniek', 'Cultuur en vrije tijd', 'Defensie'] as const;
+export const GROUPS = ['Wereld en geschiedenis', 'Maatschappij', 'Wetenschap en techniek', 'Cultuur en vrije tijd'] as const;
 
 export const CATS: CatInfo[] = [
   { key: 'geschiedenis', name: 'Vaderlandse en Europese geschiedenis', group: 'Wereld en geschiedenis' },
@@ -34,12 +34,6 @@ export const CATS: CatInfo[] = [
   { key: 'muziekfilm', name: 'Muziek en film', group: 'Cultuur en vrije tijd' },
   { key: 'eten', name: 'Eten en drinken', group: 'Cultuur en vrije tijd' },
   { key: 'sport', name: 'Sport', group: 'Cultuur en vrije tijd' },
-  { key: 'defensie', name: 'Defensie en veiligheid', group: 'Defensie' },
-  { key: 'zhkh', name: 'ZHKH en MARCH', group: 'Defensie' },
-  { key: 'wapenleer', name: 'Wapenleer', group: 'Defensie' },
-  { key: 'aaw', name: 'Ammunition Awareness (AAW)', group: 'Defensie' },
-  { key: 'search', name: 'Search', group: 'Defensie' },
-  { key: 'exercitie', name: 'Exercitie', group: 'Defensie' },
   { key: 'actueel', name: 'Actualiteit', group: 'Maatschappij' },
 ];
 export const catName = (k: string) => CATS.find(c => c.key === k)?.name ?? k;

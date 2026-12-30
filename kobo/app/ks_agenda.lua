@@ -364,13 +364,24 @@ local function setLink(t)
 end
 A.setLink = setLink
 
+-- Veiligste weg: de link in een tekstbestand via USB. Na het inlezen wordt het bestand gewist.
+A.LINKFILE = os.getenv("KEES_STUDY_AGENDAFILE") or "/mnt/onboard/agenda-link.txt"
+function A.importFile()
+    local f = io.open(A.LINKFILE, "rb")
+    if not f then return false, "Geen bestand agenda-link.txt gevonden in de hoofdmap van de Kobo." end
+    local t = (f:read("*a") or ""):gsub("^\239\187\191", "")
+    f:close()
+    os.remove(A.LINKFILE)
+    return setLink(t)
+end
+
 function A.settings(app)
     local W = UI.INNER()
     local on = A.connected()
     local items = { UI.header("Agenda koppelen", function() app.agMsg = nil; app:back() end, "Je agenda uit FamilyWall, alleen lezen") }
     local function add(w, gap) items[#items + 1] = w; items[#items + 1] = UI.vspace(gap or 12) end
     add(UI.text(on and "Gekoppeld. De link staat alleen op deze Kobo." or "Nog niet gekoppeld.", { size = 20, font = "medium", width = W }))
-    add(UI.text("1. Open FamilyWall op je telefoon en ga naar Agenda.\n2. Tik rechtsboven op de instellingen en kies de bovenste agenda (de naam van jullie groep).\n3. Kies Genereer iCal en kopieer de link.\n4. Tik hieronder op Vanaf je telefoon, scan de QR-code en plak de link.", { size = 18, color = UI.INK2, width = W, line_height = 0.45 }))
+    add(UI.text("1. Open FamilyWall op je telefoon en ga naar Agenda.\n2. Tik rechtsboven op de instellingen en kies de bovenste agenda (de naam van jullie groep).\n3. Kies Genereer iCal en kopieer de link.\n4. Tik hieronder op Vanaf je telefoon en plak de link. Of zet hem met de kabel in agenda-link.txt in de hoofdmap van de Kobo en tik op Uit bestand.", { size = 18, color = UI.INK2, width = W, line_height = 0.45 }))
     add(UI.card(UI.text("Wie de link heeft, kan jullie agenda lezen. Deel hem dus niet. De Kobo bewaart tijd, titel en plaats voor twee weken en kan niets wijzigen.",
         { size = 16, width = W - UI.px(44), bg = UI.FILL }), { fill = true, border = 0 }), 16)
     if app.agMsg then add(UI.text(app.agMsg, { size = 17, font = "bold", width = W })) end
@@ -390,6 +401,11 @@ function A.settings(app)
         }, function(err) app.agMsg = err; app:refresh() end)
     end, { width = W, primary = not on, icon = "wifi" }))
     add(UI.buttonRow({
+        { "Uit bestand", function()
+            local ok, err = A.importFile()
+            app.agMsg = ok and "Link bewaard en bestand gewist. Tik op Ophalen." or err
+            app:refresh()
+        end },
         { "Ophalen", function() fetchButton(app) end, disabled = not on, primary = on },
         { "Link wissen", function()
             Store.set("agenda.url", nil)

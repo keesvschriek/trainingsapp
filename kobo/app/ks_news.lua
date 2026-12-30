@@ -187,7 +187,8 @@ function N.roundJobs(done, quiet)
     local jobs = {}
     local function add(name, fn, direct) jobs[#jobs + 1] = { name = name, fn = fn, now = direct } end
     local function try(fn) return function() pcall(fn) end end
-    add("nieuws", N.stepper(res), now)
+    -- één krant per dag: in de tweede ronde halen we alleen de rest op (agenda, sport, telefoon)
+    if quiet and N.haveToday() then res.ok = true else add("nieuws", N.stepper(res), now) end
     add("nieuws klaar", function() if done then done(res.ok, res.err) end end, now)
     -- training van intervals.icu
     add("training", try(function() local S = require("ks_sport"); if S.connected() then S.fetchNow() end end))
@@ -203,13 +204,12 @@ function N.roundJobs(done, quiet)
     add("moties", require("ks_jouwkamer").prefetchStep(5))
     -- radionieuws van 80 jaar geleden: één bericht per stap
     add("radio", require("ks_radio").stepper())
-    add("wetten", try(function() local Wt = require("ks_wetten"); if Wt.due() then Wt.fetchNow() end end))
-    add("wikirace", try(function() require("ks_wikirace").prepare() end))
     add("op deze dag", try(function() local O = require("ks_otd"); if O.due() then O.fetchNow() end end))
     add("agenda", try(function() local A = require("ks_agenda"); if A.due() then A.fetchNow() end end))
     add("rooster", try(function() local R = require("ks_rooster"); if R.due() then R.fetchNow() end end))
     add("telefoon", try(function() local Sync = require("ks_sync"); if Sync.due() then Sync.syncNow() end end))
     add("te lezen", try(function() local RD = require("ks_reading"); if RD.due() then RD.fetchNow() end end))
+    add("stuk van de week", function() return require("ks_reading").weeklyStep() end)
     add("red hand files", (function()
         local step
         return function()
@@ -221,7 +221,7 @@ function N.roundJobs(done, quiet)
             return step()
         end
     end)())
-    add("fragment", try(function() require("ks_fragment").autoFetch() end))
+    add("ronde klaar", function() if res.ok then local _, key = N.edition(); Store.set("round.key", key) end end)
     return jobs
 end
 
@@ -231,12 +231,19 @@ function N.refresh(done, quiet)
     require("ks_net").background(N.roundJobs(once, quiet), { quiet = quiet, front = not quiet, onFail = function(msg) once(false, msg) end })
 end
 
---- Moet de editie van nu nog opgehaald worden? (alleen ochtend en avond automatisch)
+--- Is de krant van vandaag er al?
+function N.haveToday()
+    local _, key = N.edition()
+    local have = N.data().key
+    return type(have) == "string" and have:sub(1, 10) == key:sub(1, 10)
+end
+
+--- Moet er een ronde komen? (vanzelf alleen 's ochtends en 's avonds)
 function N.due()
     if not Store.get("news.auto", true) then return false end
     local name, key = N.edition()
-    if name == "Middageditie" then return false end
-    return N.data().key ~= key
+    if name == "Middageditie" and N.haveToday() then return false end
+    return Store.get("round.key") ~= key
 end
 
 function N.unreadCount()
@@ -365,9 +372,6 @@ function N.page(app)
         local K = require("ks_kamer")
         table.insert(items, UI.row("Gisteren in de Kamer", K.summary(), "›", function() app.kamerPg = 1; app:go(K.page) end, W, "scale"))
         table.insert(items, UI.row("Jouw Kamer", require("ks_jouwkamer").summary(), "›", function() app.jk = nil; app:go(require("ks_jouwkamer").page) end, W, "check"))
-        table.insert(items, UI.row("Op deze dag", require("ks_otd").summary(), "›", function() app.otdPg = 1; app:go(require("ks_otd").page) end, W, "history"))
-        table.insert(items, UI.row("Radionieuws van deze dag", require("ks_radio").summary(), "›", function() require("ks_radio").start(app) end, W, "news"))
-        table.insert(items, UI.row("Wat verandert er", require("ks_wetten").summary(), "›", function() app.wtPg = 1; app:go(require("ks_wetten").page) end, W, "list_checks"))
         table.insert(items, UI.vspace(6))
     end
     local head = UI.vgroup(items)
@@ -431,9 +435,9 @@ function N.settings(app)
     table.insert(items, UI.vspace(24))
     table.insert(items, UI.section("Automatisch ophalen"))
     local auto = Store.get("news.auto", true)
-    table.insert(items, UI.segmented({ "Ochtend en avond", "Alleen zelf" }, auto and 1 or 2, function(i) Store.set("news.auto", i == 1); app:refresh() end))
+    table.insert(items, UI.segmented({ "Eén keer per dag", "Alleen zelf" }, auto and 1 or 2, function(i) Store.set("news.auto", i == 1); app:refresh() end))
     table.insert(items, UI.vspace(10))
-    table.insert(items, UI.text("Bij Ochtend en avond haalt de app de krant op als je hem opent tussen 5 en 12 uur of na 17 uur, één keer per editie. Wifi gaat daarna weer uit. Je sporttraining wordt meteen mee bijgewerkt.", { size = 16, color = UI.INK2, width = UI.INNER() }))
+    table.insert(items, UI.text("De app haalt één krant per dag op, de eerste keer dat je hem na 5 uur opent. Agenda, training en telefoon gaan 's ochtends en 's avonds mee. Wifi gaat daarna weer uit.", { size = 16, color = UI.INK2, width = UI.INNER() }))
     return UI.page(UI.vgroup(items))
 end
 

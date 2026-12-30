@@ -4,10 +4,10 @@ import { db, alive, newId, remove, save, type Block, type PackItem } from '../db
 import { diffDays, dayShort, shortDate, today } from '../dates';
 import { Icon, Sheet, useBlocks } from '../ui';
 
-// Aftellen naar de volgende Defensie-module, met een paklijst die je elke keer opnieuw gebruikt.
-// Modules zijn blokken van het soort Defensie (Schema > Blokken). Ook zichtbaar op de Kobo.
+// Aftellen naar de volgende module, met een paklijst die je elke keer opnieuw gebruikt.
+// Modules zijn blokken van het soort Module (Schema > Blokken). Ook zichtbaar op de Kobo.
 
-export const PACK_START = ['Defensiepas', 'Uniform en kistjes', 'Sportkleding en loopschoenen', 'Toiletspullen en handdoek', 'Oplader en powerbank', 'Notitieboek en pen', 'Medicijnen', 'Snacks en drinkfles'];
+export const PACK_START = ['Pas', 'Uniform en kistjes', 'Sportkleding en loopschoenen', 'Toiletspullen en handdoek', 'Oplader en powerbank', 'Notitieboek en pen', 'Medicijnen', 'Snacks en drinkfles'];
 
 export function nextModule(blocks: Block[], day = today()): Block | undefined {
   return blocks
@@ -75,7 +75,7 @@ export function ModuleCard() {
       <div className="spread">
         <div>
           <div className="muted small">Volgende module</div>
-          <strong>{m.label || 'Defensie'}</strong>
+          <strong>{m.label || 'Module'}</strong>
           <div className="small">{dayShort(m.start)} {shortDate(m.start)} t/m {dayShort(m.end)} {shortDate(m.end)} · {when}</div>
         </div>
         <div style={{ textAlign: 'right' }}>

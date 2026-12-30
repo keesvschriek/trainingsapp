@@ -30,7 +30,7 @@ local function run(f) add(function(c) f(c) end) end
 -- Beginscherm en mappen
 shot("home")
 press("Kees Study"); shot("studie")
-press("Leerlijnen"); press("NAVO-alfabet")
+press("Leerlijnen"); press("Geschiedenis")
 run(function(c)
     local L = require("ks_leer")
     -- een ronde beginnen en een vraag beantwoorden via de echte knoppen
@@ -46,7 +46,6 @@ home()
 press("Kees Study"); press("Leerkaarten"); back()
 press("Quiz"); back()
 press("Schaken"); press("Schaken leren"); back(); press("Tegen de computer"); back(); press("Puzzel van de dag"); back(); back()
-press("Topografie op de kaart"); back()
 press("Puzzels"); press("Woordzoeker"); shot("woord")
 run(function(c)
     local g = require("ks_store").get("ws.game")
@@ -66,9 +65,7 @@ press("Opvolgen"); shot("opvolgen"); back()
 press("Notities"); back()
 press("Agenda"); shot("agenda"); back()
 press("Je week"); shot("week"); back()
-press("Defensie-module"); back()
 press("Dag afsluiten"); shot("avond"); back()
-press("Dagtekst"); back()
 press("Gewoontes"); back()
 home()
 
@@ -77,7 +74,7 @@ press("Rekenmachine"); back(); press("Stopwatch"); back(); press("Tempo berekene
 home()
 
 press("Lezen"); shot("lezen")
-press("Fragment van de dag"); back(); press("Te lezen"); back(); press("Op deze dag"); back(); press("Radionieuws van deze dag"); back()
+press("Te lezen"); back(); press("Op deze dag"); back(); press("Radionieuws van deze dag"); back()
 press("The Red Hand Files"); shot("rhf"); back()
 home()
 

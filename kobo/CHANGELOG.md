@@ -2,6 +2,14 @@
 
 Bovenaan staat steeds de nieuwste versie. De punten onder de eerste kop zie je in de app bij Bijwerken via wifi.
 
+## Minder, en beter leesvoer
+- Weg: alle leerstof voor je opleiding, topografie, hoofdsteden, aardrijkskunde, Tijdreis, Wikirace, het fragment van de dag en Wat verandert er
+- De krant komt één keer per dag. Op deze dag en Radionieuws staan alleen nog bij Lezen
+- Stuk van de week: elke week één Wikipedia-artikel over filosofie, religie, muziek of geschiedenis, uit een vaste lijst. De eerste drie staan meteen klaar bij Te lezen
+- 43 nieuwe dagteksten, onder meer van Augustinus, Thomas a Kempis, Pascal, Nietzsche, Lao Zi en uit Prediker
+- Veiliger koppelen: de code heeft nu 16 tekens in plaats van 8
+- De agendalink kan ook met de kabel: agenda-link.txt in de hoofdmap van de Kobo
+
 ## Agenda uit FamilyWall
 - Jullie agenda van thuis op de Kobo, onder Groei, Agenda: de komende twee weken, ook zonder wifi. Alleen lezen
 - Koppelen met de iCal-link uit de FamilyWall-app, via de QR-code
@@ -35,7 +43,7 @@ Bovenaan staat steeds de nieuwste versie. De punten onder de eerste kop zie je i
 ## Wat verandert er, Wikirace en Tijdreis
 - Wat verandert er: wetten en besluiten uit het Staatsblad van de afgelopen week, met wat er ingaat. Hele tekst bij Te lezen zetten kan ook (bij Nieuws)
 - Wikirace: elke dag een nieuwe opdracht, van het ene Wikipedia-artikel naar het andere via links (bij Kees Study)
-- Tijdreis: Elst, Nijmegen, vliegbasis Woensdrecht of een eigen plek op de historische kaarten van het Kadaster, van 1815 tot nu (bij Kees Study)
+- Tijdreis: een plek op de historische kaarten van het Kadaster, van 1815 tot nu (bij Kees Study)
 
 ## Jouw Kamer en radionieuws van vroeger
 - Jouw Kamer: stem zelf op echte moties, zie daarna hoe de fracties stemden en met wie je het vaakst eens bent (ook per onderwerp)
@@ -53,7 +61,7 @@ Bovenaan staat steeds de nieuwste versie. De punten onder de eerste kop zie je i
 - Knop Kobo in het dock: meteen naar de gewone Kobo
 
 ## Leerlijnen
-- Leerlijnen voor NAVO-alfabet, Defensie, Geschiedenis en Topografie: stap voor stap, de volgende stap gaat open als je 80% van de vorige beheerst
+- Leerlijnen: stap voor stap, de volgende stap gaat open als je 80% van de vorige beheerst
 - Opbouwend per feit: eerst meerkeuze, dan andersom, dan zelf typen (of zelf ophalen bij lange antwoorden)
 - Wat goed ging komt pas na 1, 2, 4, 8, 16 en 32 dagen terug; vragen met hetzelfde antwoord tellen als één feit
 - NAVO-alfabet: per groep letters, daarna ontcijferen en spellen
@@ -71,12 +79,12 @@ Bovenaan staat steeds de nieuwste versie. De punten onder de eerste kop zie je i
 - Links en tekst die je vanaf je telefoon stuurt (Delen, K) staan daarna bij Lezen, Te lezen
 - Wikipedia-links worden een net artikel, andere links alleen de tekst van het artikel
 
-## Opvolgen, avond en Defensie
+## Opvolgen, avond en modules
 - Opvolgen: punten die je niet wilt vergeten, ook in de app op je telefoon. Eindig een regel met morgen, vr of volgende week voor de datum
 - Overleg: kies de werkgroep en tik actiepunten achter elkaar in
 - Na 20:00 een rustiger beginscherm: dag afsluiten, verder lezen, 10 leerkaarten, opvolgen
 - Dag afsluiten: wat ging goed, wat moet morgen (wordt een opvolgpunt) en je energie
-- Volgende Defensie-module met aftellen en paklijst, gedeeld met de telefoon
+- Volgende module met aftellen en paklijst, gedeeld met de telefoon
 - Geen geflits meer, ook niet na licht/donker wisselen
 
 ## Koppeling met de telefoon-app
@@ -118,7 +126,7 @@ Bovenaan staat steeds de nieuwste versie. De punten onder de eerste kop zie je i
 - De Kobo bewaart alleen tijd, titel en lokaal voor 7 dagen; de link staat alleen op de Kobo
 - Op deze dag: gebeurtenissen, geboren en overleden van vandaag (Wikipedia), in de krant en bij Ontwikkeling
 - Tik op een gebeurtenis om hem als leerkaart te bewaren (stapel Op deze dag)
-- Kamervragen van de afgelopen twee weken over Defensie, onderwijs, buitenland en sport, bij In de Kamer
+- Kamervragen van de afgelopen twee weken over onderwijs, buitenland en sport, bij In de Kamer
 
 ## Leerkaarten en de Kamer
 - Leerkaarten in Kees Study: open vragen, je bedenkt of typt het antwoord en draait de kaart om

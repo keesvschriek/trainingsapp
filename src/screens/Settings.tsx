@@ -1,4 +1,4 @@
-import { linkKobo, cleanCode } from '../kobolink';
+import { linkKobo, CODE_LEN, cleanCode } from '../kobolink';
 import { useEffect, useState } from 'react';
 import { db, getSetting, setSetting, SYNC_TABLES, type Base } from '../db';
 import { getIntervalsSettings, importActivities, IntervalsError, type IntervalsSettings } from '../intervals';
@@ -206,10 +206,10 @@ function SyncSection() {
         <h2>Kobo koppelen</h2>
         <p className="muted small">Kies op de Kobo Instellingen, Telefoon-app, Koppelen. Typ de code van de Kobo hier over, met je wachtwoord. De Kobo logt daarmee één keer in en bewaart je wachtwoord niet.</p>
         <div className="grid2">
-          <div><label>Code op de Kobo</label><input value={koboCode} autoCapitalize="characters" autoComplete="off" spellCheck={false} maxLength={9} placeholder="ABCD 2345" onChange={e => setKoboCode(e.target.value.toUpperCase())} /></div>
+          <div><label>Code op de Kobo</label><input value={koboCode} autoCapitalize="characters" autoComplete="off" spellCheck={false} maxLength={24} placeholder="ABCD 2345 EFGH 6789" onChange={e => setKoboCode(e.target.value.toUpperCase())} /></div>
           <div><label>Wachtwoord</label><input type="password" autoComplete="current-password" value={koboPw} onChange={e => setKoboPw(e.target.value)} /></div>
         </div>
-        <button className="btn block mt" onClick={koppelKobo} disabled={busy || cleanCode(koboCode).length !== 8 || !koboPw}>{busy ? 'Bezig...' : 'Koppel de Kobo'}</button>
+        <button className="btn block mt" onClick={koppelKobo} disabled={busy || cleanCode(koboCode).length !== CODE_LEN || !koboPw}>{busy ? 'Bezig...' : 'Koppel de Kobo'}</button>
         </>
       ) : (
         <>
@@ -492,7 +492,7 @@ function WorkSection() {
     <>
       <h2>Werk en weer</h2>
       <div className="card">
-        <p className="small" style={{ marginTop: 0 }}>Op werkdagen zoekt de app je beste loopmoment buiten je werktijd. Op Vandaag zet je een dag snel om naar vrij of werk. Vakantie, ziek en Defensie tellen vanzelf als vrij.</p>
+        <p className="small" style={{ marginTop: 0 }}>Op werkdagen zoekt de app je beste loopmoment buiten je werktijd. Op Vandaag zet je een dag snel om naar vrij of werk. Vakantie, ziek en een module tellen vanzelf als vrij.</p>
         <div className="row" style={{ gap: 6 }}>
           {DAY_NAMES.map((n, i) => (
             <button key={n} className={`btn small ${work.days.includes(i + 1) ? '' : 'secondary'}`} onClick={() => toggleDay(i + 1)} aria-pressed={work.days.includes(i + 1)}>{n}</button>

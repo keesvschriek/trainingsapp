@@ -15,9 +15,6 @@ C.SESSION = 20
 
 local function today() local t = os.date("*t"); return math.floor(os.time{ year = t.year, month = t.month, day = t.day, hour = 12 } / 86400) end
 
-local NAVO = { "Alfa", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf", "Hotel", "India", "Juliett", "Kilo", "Lima", "Mike",
-    "November", "Oscar", "Papa", "Quebec", "Romeo", "Sierra", "Tango", "Uniform", "Victor", "Whiskey", "X-ray", "Yankee", "Zulu" }
-
 -- vragen die alleen met de vier keuzes werken, laten we weg
 local function openOk(q)
     local l = q:lower()
@@ -53,27 +50,9 @@ function C.decks()
         end
         return out
     end })
-    table.insert(list, { key = "hoofdsteden", name = "Hoofdsteden", group = "Extra", cards = function()
-        local out = {}
-        for _, c in ipairs(data.countries or {}) do
-            if type(c.cap) == "string" then
-                table.insert(out, { id = "hs:" .. c.name, front = "Wat is de hoofdstad van " .. c.name .. "?", back = c.cap, alt = c.capAll,
-                    why = type(c.capAll) == "table" and #c.capAll > 1 and ("Ook goed: " .. table.concat(c.capAll, ", ")) or nil })
-            end
-        end
-        return out
-    end })
     table.insert(list, { key = "otd", name = "Op deze dag (bewaard)", group = "Extra", cards = function()
         local out = {}
         for _, c in ipairs(require("ks_otd").saved()) do table.insert(out, { id = "otd:" .. c.id, front = c.front, back = c.back, why = c.why }) end
-        return out
-    end })
-    table.insert(list, { key = "navo", name = "NAVO-alfabet", group = "Extra", cards = function()
-        local out = {}
-        for i, w in ipairs(NAVO) do
-            local l = string.char(64 + i)
-            table.insert(out, { id = "navo:" .. l, front = "Letter " .. l, back = w })
-        end
         return out
     end })
     decksCache = list
@@ -211,9 +190,9 @@ function C.summary()
     return ("%d te herhalen, %d nieuw vandaag"):format(due, math.min(room, new))
 end
 
---- Welke stapels doen mee in "Vandaag leren" (standaard: geschiedenis, NAVO-alfabet en jaartallen)
+--- Welke stapels doen mee in "Vandaag leren" (standaard: geschiedenis en jaartallen)
 function C.picked()
-    return Store.get("cards.picked", { ["cat:geschiedenis"] = true, jaartallen = true, navo = true, otd = true })
+    return Store.get("cards.picked", { ["cat:geschiedenis"] = true, jaartallen = true, otd = true })
 end
 
 -- Schermen ---------------------------------------------------------------------------------

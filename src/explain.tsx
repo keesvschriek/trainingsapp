@@ -76,7 +76,7 @@ export const EXPLAIN: Record<Topic, Explainer> = {
   },
   recovery: {
     title: 'Hoe rekent de herstelvoorspeller?',
-    text: 'Elke training krijgt een belasting: hoe zwaar het voelde (1 tot 10) keer hoeveel minuten. Die methode werkt voor lopen, kracht en ook Defensie, en past goed bij hartslagmetingen. Samen met je check-in in de ochtend schat de app hoe hersteld je bent.',
+    text: 'Elke training krijgt een belasting: hoe zwaar het voelde (1 tot 10) keer hoeveel minuten. Die methode werkt voor lopen, kracht en ook modules, en past goed bij hartslagmetingen. Samen met je check-in in de ochtend schat de app hoe hersteld je bent.',
     source: { label: 'Haddad e.a. (2017), overzicht van de sRPE-methode', url: 'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5673663/' },
   },
 };
