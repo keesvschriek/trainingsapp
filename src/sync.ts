@@ -84,10 +84,38 @@ async function doSync(): Promise<SyncResult> {
   let pushed = 0;
   let pulled = 0;
 
-  // 1. Omhoog: alles wat lokaal sinds de vorige push is veranderd
+  // 1. Omlaag: alles wat op de server sinds de vorige pull is veranderd.
+  // Eerst ophalen, zodat een oude wijziging hier nooit een nieuwere van een ander apparaat overschrijft.
+  const fromServer = new Set<string>();
+  let newestServer = lastPull;
+  for (;;) {
+    const { data, error } = await sb
+      .from('records')
+      .select('tbl,id,data,updated_at,deleted,server_ts')
+      .neq('tbl', 'kobo') // de back-up van de Kobo is alleen voor de Kobo
+      .gt('server_ts', newestServer)
+      .order('server_ts', { ascending: true })
+      .limit(500);
+    if (error) return { pushed, pulled, error: `Downloaden mislukt: ${error.message}` };
+    const rows = (data ?? []) as RemoteRow[];
+    for (const row of rows) {
+      newestServer = row.server_ts; // ook bij rijen die we overslaan, anders halen we ze steeds opnieuw op
+      if (!(SYNC_TABLES as readonly string[]).includes(row.tbl)) continue;
+      const t = db[row.tbl as SyncTable] as unknown as Table<Base, string>;
+      const local = await t.get(row.id);
+      if (!local || local.updatedAt < row.updated_at) {
+        await t.put({ ...row.data, updatedAt: row.updated_at, deleted: row.deleted });
+        fromServer.add(`${row.tbl}|${row.id}`);
+        pulled++;
+      }
+    }
+    if (rows.length < 500) break;
+  }
+
+  // 2. Omhoog: alles wat lokaal sinds de vorige push is veranderd (en niet net is binnengekomen)
   for (const tbl of SYNC_TABLES) {
     const t = db[tbl] as unknown as Table<Base, string>;
-    const changed = await t.where('updatedAt').above(lastPush).toArray();
+    const changed = (await t.where('updatedAt').above(lastPush).toArray()).filter(r => !fromServer.has(`${tbl}|${r.id}`));
     for (let i = 0; i < changed.length; i += 200) {
       const chunk = changed.slice(i, i + 200).map(r => ({
         user_id: user.id,
@@ -101,30 +129,6 @@ async function doSync(): Promise<SyncResult> {
       if (error) return { pushed, pulled, error: `Uploaden mislukt: ${error.message}` };
       pushed += chunk.length;
     }
-  }
-
-  // 2. Omlaag: alles wat op de server sinds de vorige pull is veranderd
-  let newestServer = lastPull;
-  for (;;) {
-    const { data, error } = await sb
-      .from('records')
-      .select('tbl,id,data,updated_at,deleted,server_ts')
-      .gt('server_ts', newestServer)
-      .order('server_ts', { ascending: true })
-      .limit(500);
-    if (error) return { pushed, pulled, error: `Downloaden mislukt: ${error.message}` };
-    const rows = (data ?? []) as RemoteRow[];
-    for (const row of rows) {
-      if (!(SYNC_TABLES as readonly string[]).includes(row.tbl)) continue;
-      const t = db[row.tbl as SyncTable] as unknown as Table<Base, string>;
-      const local = await t.get(row.id);
-      if (!local || local.updatedAt < row.updated_at) {
-        await t.put({ ...row.data, updatedAt: row.updated_at, deleted: row.deleted });
-        pulled++;
-      }
-      newestServer = row.server_ts;
-    }
-    if (rows.length < 500) break;
   }
 
   // Wat net is binnengehaald heeft een oud updatedAt en wordt dus niet opnieuw gepusht.

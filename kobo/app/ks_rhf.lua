@@ -217,6 +217,13 @@ end
 
 local function readSet() return H.data().read or {} end
 
+--- Eerste ongelezen brief die al op de Kobo staat.
+function H.nextUnread()
+    local read = readSet()
+    for _, it in ipairs(H.data().items) do if not read[it.slug] and H.has(it.slug) then return it end end
+end
+function H.bySlug(slug) for _, it in ipairs(H.data().items) do if it.slug == slug then return it end end end
+
 function H.summary()
     local d = H.data()
     local first = d.items[1]
@@ -232,6 +239,7 @@ local function openDoc(app, it)
     d.read[it.slug] = true
     save()
     app.rhfMsg = nil
+    pcall(function() require("ks_avond").setLastRead({ kind = "rhf", slug = it.slug, id = doc.id, title = it.title }) end)
     app.rdDoc = doc
     app.rdPages = nil
     app:go(require("ks_reader").page)

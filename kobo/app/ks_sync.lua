@@ -157,7 +157,7 @@ function S.syncNow()
     local H = { apikey = c.key, Authorization = "Bearer " .. tok, ["Content-Type"] = "application/json" }
     -- eerst eventueel wachtende zwaarte/notities aan trainingen hangen
     S.attachPending()
-    -- 1. omhoog
+    -- versturen wat hier is veranderd (na het ophalen)
     local function push()
     local batch, keys = {}, {}
     for k in pairs(d.dirty) do
@@ -180,13 +180,10 @@ function S.syncNow()
     end
     return true, #batch
     end
-    local pok, perr = push()
-    if not pok then return false, perr end
-    local pushed = perr
-    -- 2. omlaag
+    -- 1. omlaag, zodat een oude wijziging hier nooit een nieuwere van je telefoon overschrijft
     local pulled = 0
     for _ = 1, 40 do
-        local ok, body = Net.request("GET", c.url .. "/rest/v1/records?select=tbl,id,data,updated_at,deleted,server_ts&server_ts=gt." .. enc(d.lastPull)
+        local ok, body = Net.request("GET", c.url .. "/rest/v1/records?select=tbl,id,data,updated_at,deleted,server_ts&tbl=neq.kobo&server_ts=gt." .. enc(d.lastPull)
             .. "&order=server_ts.asc&limit=500", H)
         if not ok then save(); return false, "Ophalen mislukt: " .. tostring(body) end
         local rows = decode(body) or {}
@@ -210,15 +207,15 @@ function S.syncNow()
     end
     -- wat net binnenkwam kan wachtende notities alsnog laten passen
     S.attachPending()
+    -- 2. omhoog
+    local pok, pushed = push()
+    if not pok then save(); return false, pushed end
     -- links en tekst van de telefoon bij Te lezen zetten, en meteen terugmelden
     local iok, got = pcall(function() return require("ks_inbox").process() end)
     S.lastInbox = iok and got or 0
     if next(d.dirty) then push() end
     -- één keer per dag een back-up van de hele Kobo in je eigen Supabase
     pcall(function() require("ks_backup").daily() end)
-    if next(d.dirty) and pushed == 0 then
-        -- door attachPending nieuw klaargezet: meteen meesturen bij de volgende keer
-    end
     d.at = os.time()
     save()
     local extra = (S.lastInbox or 0) > 0 and (", " .. S.lastInbox .. " nieuw om te lezen") or ""

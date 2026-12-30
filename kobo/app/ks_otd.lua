@@ -159,6 +159,7 @@ function O.toggle(it)
         table.insert(list, { id = k, front = front, back = O.yearText(it.y), why = (O.data().title or "") .. " " .. O.yearText(it.y) })
     end
     Store.set("otd.saved", list)
+    require("ks_leer").reset()
 end
 
 -- Scherm ----------------------------------------------------------------------------------

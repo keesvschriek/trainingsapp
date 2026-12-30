@@ -54,6 +54,38 @@ function H.toggle(id)
     Store.set("habits.done", all)
 end
 
+--- Vanzelf afvinken, één keer per dag. Zet je het vinkje weer uit, dan blijft het uit.
+--- name is de tekst van de gewoonte uit de suggesties.
+function H.auto(name)
+    for _, h in ipairs(H.list()) do
+        if h.name == name then
+            local a, today = Store.get("habits.auto", {}), Store.today()
+            if a.day ~= today then a = { day = today } end
+            if a[h.id] then return end
+            a[h.id] = true
+            Store.set("habits.auto", a)
+            if not H.isDone(h.id) then H.toggle(h.id) end
+            return true
+        end
+    end
+end
+
+--- Wat we kunnen zien: getraind (afgevinkt in het schema of gemeten door je horloge).
+function H.look()
+    pcall(function()
+        local S = require("ks_sport")
+        local Sync = require("ks_sync")
+        local did = S.connected() and S.doneToday()
+        if not did then
+            for _, e in ipairs(S.eventsOn(Store.today())) do
+                local slot = Sync.slotOf(e)
+                if slot and Sync.isDone(Store.today(), slot) then did = true end
+            end
+        end
+        if did then H.auto("Bewogen of getraind") end
+    end)
+end
+
 --- Aantal dagen op rij. Vandaag telt mee als hij al is afgevinkt, anders tellen we vanaf gisteren.
 function H.streak(id)
     local n, start = 0, H.isDone(id) and 0 or 1
@@ -70,6 +102,7 @@ function H.countLast(id, days)
 end
 
 function H.summary()
+    H.look()
     local l = H.list()
     local done = 0
     for _, h in ipairs(l) do if H.isDone(h.id) then done = done + 1 end end

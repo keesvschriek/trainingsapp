@@ -1,4 +1,4 @@
--- Je week in één blik: rooster, training, module en opvolgpunten per dag.
+-- Agenda: je week in één blik, met rooster, afspraken van thuis, training, module en opvolgpunten per dag.
 -- Op zondag (vanaf 12:00) is dat de komende week, anders de lopende week.
 -- Doorschuiven: een trainingsdag ruilen (wordt een verschuiving in het schema van de app,
 -- die zet het daarna in intervals.icu en op je Garmin) of een punt naar een andere dag.
@@ -52,6 +52,13 @@ function Wk.lessons(date)
     return list
 end
 
+--- Afspraken van thuis (FamilyWall).
+function Wk.home(date)
+    local ok, A = pcall(require, "ks_agenda")
+    if not ok or not A.connected() then return {} end
+    return A.on(date), A
+end
+
 function Wk.training(date)
     local ok, S = pcall(require, "ks_sport")
     if not ok then return {} end
@@ -86,11 +93,36 @@ local function lessonLine(list)
     return n .. (n == 1 and " les" or " lessen") .. " · " .. os.date("%H:%M", first.s) .. "-" .. os.date("%H:%M", last.e)
 end
 
+--- Regel voor de training, of nil als Sport niet gekoppeld is (dan weten we het niet).
 local function trainingLine(list)
+    if not require("ks_sport").connected() then return nil end
     if #list == 0 then return "Rust" end
     local names = {}
     for _, e in ipairs(list) do table.insert(names, e.name) end
     return table.concat(names, ", ")
+end
+
+local function homeLines(date, max)
+    local list, A = Wk.home(date)
+    local out = {}
+    for i, ev in ipairs(list) do
+        if i > max then out[#out] = out[#out] .. " en nog " .. (#list - max); break end
+        out[#out + 1] = A.line(ev, date)
+    end
+    return out
+end
+
+--- Een dag in een paar regels (voor Dag afsluiten en de weeklijst).
+function Wk.lines(date)
+    local out = {}
+    local ll = lessonLine(Wk.lessons(date))
+    if ll then out[#out + 1] = ll end
+    for _, l in ipairs(homeLines(date, 2)) do out[#out + 1] = l end
+    local mod = Wk.module(date)
+    out[#out + 1] = mod and ("Module: " .. (mod.label ~= "" and mod.label or "Module")) or trainingLine(Wk.training(date))
+    local pts = Wk.points(date, false)
+    if #pts > 0 then out[#out + 1] = #pts == 1 and ("Opvolgen: " .. pts[1].title) or (#pts .. " punten om op te volgen") end
+    return out
 end
 
 --- Twee dagen ruilen: als verschuiving in het schema (synct naar de app) en meteen zichtbaar hier.
@@ -125,7 +157,7 @@ function Wk.page(app)
     app.weekMon = mon
     local days = Wk.days(mon)
     local today = iso(os.time())
-    local items = { UI.header("Je week", function() app.weekMon = nil; app:back() end, label(days[1]) .. " t/m " .. label(days[7]) .. " · week " .. Wk.weekOf(mon) .. " van het schema") }
+    local items = { UI.header("Agenda", function() app.weekMon = nil; app:back() end, label(days[1]) .. " t/m " .. label(days[7]) .. " · week " .. Wk.weekOf(mon) .. " van het schema") }
     for i, d in ipairs(days) do
         local lessons = Wk.lessons(d)
         local tr = Wk.training(d)
@@ -134,7 +166,10 @@ function Wk.page(app)
         local parts = {}
         local ll = lessonLine(lessons)
         if ll then table.insert(parts, ll) end
-        table.insert(parts, mod and ("Module: " .. (mod.label ~= "" and mod.label or "Module")) or trainingLine(tr))
+        for _, l in ipairs(homeLines(d, 2)) do table.insert(parts, l) end
+        local tl = mod and ("Module: " .. (mod.label ~= "" and mod.label or "Module")) or trainingLine(tr)
+        if tl then table.insert(parts, tl) end
+        if #parts == 0 and #pts == 0 then table.insert(parts, "Niets") end
         if #pts > 0 then table.insert(parts, #pts == 1 and "1 punt" or (#pts .. " punten")) end
         local isToday = d == today
         local past = d < today
@@ -155,6 +190,10 @@ function Wk.page(app)
     if later > 0 then
         table.insert(items, UI.vspace(10))
         table.insert(items, UI.text("Daarna nog " .. later .. (later == 1 and " punt" or " punten") .. " bij Opvolgen.", { size = 15, color = UI.INK2 }))
+    end
+    if not require("ks_rooster").connected() and not require("ks_agenda").connected() then
+        table.insert(items, UI.vspace(10))
+        table.insert(items, UI.text("Rooster en agenda van thuis koppel je bij Instellingen.", { size = 15, color = UI.INK2, width = W }))
     end
     return UI.page(UI.vgroup(items), UI.buttonRow({
         { "Vorige week", function() app.weekMon = iso(t(mon) - 7 * 86400); app:refresh() end, small = true },
@@ -207,6 +246,17 @@ function Wk.day(app)
         table.insert(items, UI.vspace(12))
     end
 
+    -- Thuis
+    local home, Ag = Wk.home(d)
+    if #home > 0 then
+        table.insert(items, UI.section("Thuis", W))
+        for _, ev in ipairs(home) do
+            table.insert(items, UI.text((ev.d and "Hele dag  " or "") .. Ag.line(ev, d) .. (ev.where and ("  ·  " .. ev.where) or ""), { size = 17, width = W }))
+            table.insert(items, UI.vspace(4))
+        end
+        table.insert(items, UI.vspace(12))
+    end
+
     -- Training
     local mod = Wk.module(d)
     table.insert(items, UI.section("Training", W))
@@ -214,8 +264,8 @@ function Wk.day(app)
         table.insert(items, UI.text("Module: " .. (mod.label ~= "" and mod.label or "Module") .. ". Het schema plant hier geen training.", { size = 17, width = W, color = UI.INK2 }))
     else
         local tr = Wk.training(d)
-        table.insert(items, UI.text(trainingLine(tr), { size = 18, font = "medium", width = W }))
-        if Wk.weekOf(d) >= 1 and d >= today then
+        table.insert(items, UI.text(trainingLine(tr) or "Nog niet gekoppeld. Dat doe je bij Sport.", { size = 18, font = "medium", width = W }))
+        if trainingLine(tr) and Wk.weekOf(d) >= 1 and d >= today then
             table.insert(items, UI.vspace(8))
             table.insert(items, UI.button("Ruilen met een andere dag", function()
                 dayPicker(app, "Training ruilen", "Met welke dag wil je " .. DAYS[wd(d)] .. " ruilen? De hele dag wisselt, ook rust.", mon, d, function(b)
@@ -250,12 +300,21 @@ function Wk.day(app)
         table.insert(items, UI.text(app.weekMsg, { size = 16, font = "medium", width = W }))
     end
     return UI.page(UI.vgroup(items), UI.buttonRow({
-        { "Punt toevoegen", function() O.ask("Punt voor " .. DAYS[wd(d)], "Wat moet er gebeuren?", function(txt)
+        { "Punt erbij", function() O.ask("Punt voor " .. DAYS[wd(d)], "Wat moet er gebeuren?", function(txt)
             local title, due = O.parseLine(txt, today, d)
             if title ~= "" then O.add(title, due) end
             app:refresh()
-        end) end },
+        end) end, small = true },
+        { "Vorige", function() app.weekDay = iso(t(d) - 86400); app.weekMsg = nil; app:refresh() end, small = true },
+        { "Volgende", function() app.weekDay = iso(t(d) + 86400); app.weekMsg = nil; app:refresh() end, small = true, primary = true },
     }))
+end
+
+--- Vandaag openen (vanaf het beginscherm).
+function Wk.today(app)
+    app.weekDay = iso(os.time())
+    app.weekMsg = nil
+    app:go(Wk.day)
 end
 
 return Wk

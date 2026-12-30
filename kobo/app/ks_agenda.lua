@@ -1,7 +1,8 @@
 -- Agenda van thuis: afspraken uit FamilyWall, via de iCal-link uit de FamilyWall-app (alleen lezen).
 --
 -- Privacy: de link staat alleen op deze Kobo en gaat niet mee in de cloud-back-up. Van elke
--- afspraak bewaren we begin, eind, titel en plaats, voor de komende twee weken. De rest vervalt.
+-- afspraak bewaren we begin, eind, titel en plaats, voor de komende drie weken. De rest vervalt.
+-- Tonen gebeurt in de agenda (ks_week), samen met rooster, training en punten.
 -- Herhaalde afspraken (elke week, maand of jaar) rekenen we zelf uit.
 
 local DataStorage = require("datastorage")
@@ -11,7 +12,7 @@ local UI = require("ks_ui")
 
 local A = {}
 
-A.DAYS = 14
+A.DAYS = 21
 
 local function file() return DataStorage:getSettingsDir() .. "/keesstudy-agenda.json" end
 local cache
@@ -252,12 +253,18 @@ function A.forDay(n)
 end
 
 local function hm(ts) return os.date("%H:%M", ts) end
-local function dayName(n)
-    local today = dayOf(os.time())
-    local txt = require("ks_main").dateText(at(n, 12))
-    if n == today then return "Vandaag, " .. txt end
-    if n == today + 1 then return "Morgen, " .. txt end
-    return txt
+--- Afspraken op een datum ("2026-12-30").
+function A.on(iso)
+    local y, m, d = iso:match("(%d+)-(%d+)-(%d+)")
+    return A.forDay(dayNo(tonumber(y), tonumber(m), tonumber(d)))
+end
+
+--- Eén regel: "19:00 Eten bij vrienden".
+function A.line(ev, iso)
+    local y, m, d = iso:match("(%d+)-(%d+)-(%d+)")
+    local a = at(dayNo(tonumber(y), tonumber(m), tonumber(d)))
+    if ev.d or ev.s < a then return ev.what end
+    return hm(ev.s) .. " " .. ev.what
 end
 
 --- Korte regel voor het beginscherm: het eerstvolgende van vandaag of morgen.
@@ -276,11 +283,6 @@ function A.homeLine()
     return nil
 end
 
-function A.summary()
-    if not A.connected() then return "FamilyWall koppelen" end
-    return A.homeLine() or (A.data().at and "Niets vandaag en morgen" or "Nog niet opgehaald")
-end
-
 -- Schermen -----------------------------------------------------------------------------------
 
 local function fetchButton(app)
@@ -289,68 +291,9 @@ local function fetchButton(app)
     UIManager:scheduleIn(0.2, function()
         A.refresh(function(ok, err)
             app.agMsg = (not ok) and ("Ophalen mislukt: " .. tostring(err)) or nil
-            app.agPg = 1
             app:refresh()
         end)
     end)
-end
-
-function A.page(app)
-    if not A.connected() then return A.settings(app) end
-    local W = UI.INNER()
-    local d = A.data()
-    local items = { UI.header("Agenda", function() app.agPg = nil; app.agMsg = nil; app:back() end,
-        "FamilyWall, komende twee weken" .. (d.at and (" · bijgewerkt " .. hm(d.at)) or "")) }
-    if app.agMsg then items[#items + 1] = UI.text(app.agMsg, { size = 17, font = "bold", width = W }) end
-    local now, today = os.time(), dayOf(os.time())
-    local timeW = UI.px(130)
-    local blocks = {}
-    for n = today, today + A.DAYS - 1 do
-        for i, ev in ipairs(A.forDay(n)) do
-            local a, b = at(n), at(n + 1)
-            local time
-            if ev.d or (ev.s < a and ev.e >= b) then time = "Hele dag"
-            elseif ev.s < a then time = "tot " .. hm(ev.e)
-            elseif ev.e > ev.s and ev.e <= b then time = hm(ev.s) .. "\n" .. hm(ev.e)
-            else time = hm(ev.s) end
-            local past = not ev.d and ev.e < now
-            local row = UI.vgroup({
-                UI.vspace(8),
-                UI.hgroup({
-                    UI.text(time, { size = 17, font = "medium", color = past and UI.INK3 or UI.BLACK, width = timeW }),
-                    UI.vgroup({
-                        UI.text(ev.what, { size = 20, font = "medium", color = past and UI.INK3 or UI.BLACK, width = W - timeW }),
-                        ev.where and UI.text(ev.where, { size = 16, color = UI.INK2, width = W - timeW }) or UI.vspace(0),
-                    }),
-                }, "top"),
-                UI.vspace(8),
-                UI.line(W),
-            })
-            blocks[#blocks + 1] = i == 1 and UI.vgroup({ UI.vspace(8), UI.section(dayName(n)), row }) or row
-        end
-    end
-    if #blocks == 0 then
-        items[#items + 1] = UI.vspace(20)
-        items[#items + 1] = UI.text(d.at and "Geen afspraken de komende twee weken." or "Nog niet opgehaald. Tik op Ophalen.", { size = 19, color = UI.INK2, width = W })
-    end
-    local avail = UI.H() - UI.px(UI.TOPPAD) - UI.vgroup(items):getSize().h - UI.px(60 + 50)
-    local pages, cur, used = {}, {}, 0
-    for _, bl in ipairs(blocks) do
-        local h = bl:getSize().h
-        if used + h > avail and #cur > 0 then pages[#pages + 1] = cur; cur, used = {}, 0 end
-        cur[#cur + 1] = bl
-        used = used + h
-    end
-    if #cur > 0 then pages[#pages + 1] = cur end
-    local np = math.max(1, #pages)
-    local pg = math.max(1, math.min(app.agPg or 1, np))
-    for _, bl in ipairs(pages[pg] or {}) do items[#items + 1] = bl end
-    return UI.page(UI.vgroup(items), UI.buttonRow({
-        { "Ophalen", function() fetchButton(app) end, small = true },
-        { "Koppeling", function() app.agMsg = nil; app:go(A.settings) end, small = true },
-        { "Vorige", function() app.agPg = pg - 1; app:refresh() end, small = true, disabled = pg <= 1 },
-        { "Verder", function() app.agPg = pg + 1; app:refresh() end, small = true, primary = pg < np, disabled = pg >= np },
-    }))
 end
 
 local function setLink(t)
@@ -378,11 +321,11 @@ end
 function A.settings(app)
     local W = UI.INNER()
     local on = A.connected()
-    local items = { UI.header("Agenda koppelen", function() app.agMsg = nil; app:back() end, "Je agenda uit FamilyWall, alleen lezen") }
+    local items = { UI.header("Agenda van thuis", function() app.agMsg = nil; app:back() end, "FamilyWall, alleen lezen. Je ziet hem bij Groei, Agenda.") }
     local function add(w, gap) items[#items + 1] = w; items[#items + 1] = UI.vspace(gap or 12) end
     add(UI.text(on and "Gekoppeld. De link staat alleen op deze Kobo." or "Nog niet gekoppeld.", { size = 20, font = "medium", width = W }))
     add(UI.text("1. Open FamilyWall op je telefoon en ga naar Agenda.\n2. Tik rechtsboven op de instellingen en kies de bovenste agenda (de naam van jullie groep).\n3. Kies Genereer iCal en kopieer de link.\n4. Tik hieronder op Vanaf je telefoon en plak de link. Of zet hem met de kabel in agenda-link.txt in de hoofdmap van de Kobo en tik op Uit bestand.", { size = 18, color = UI.INK2, width = W, line_height = 0.45 }))
-    add(UI.card(UI.text("Wie de link heeft, kan jullie agenda lezen. Deel hem dus niet. De Kobo bewaart tijd, titel en plaats voor twee weken en kan niets wijzigen.",
+    add(UI.card(UI.text("Wie de link heeft, kan jullie agenda lezen. Deel hem dus niet. De Kobo bewaart tijd, titel en plaats voor drie weken en kan niets wijzigen.",
         { size = 16, width = W - UI.px(44), bg = UI.FILL }), { fill = true, border = 0 }), 16)
     if app.agMsg then add(UI.text(app.agMsg, { size = 17, font = "bold", width = W })) end
     add(UI.button("Vanaf je telefoon", function()

@@ -2,6 +2,17 @@
 
 Bovenaan staat steeds de nieuwste versie. De punten onder de eerste kop zie je in de app bij Bijwerken via wifi.
 
+## Eén geheel
+- Avondstand: vanaf 21:00 alleen de dagtekst, lezen en dag afsluiten. Uur kiezen of uitzetten bij Instellingen
+- Leren: leerlijnen, leerkaarten en quiz zijn één geworden. Je voortgang is meeverhuisd. Wat je fout hebt in de snelle quiz, komt morgen vanzelf terug
+- Agenda: rooster, thuis, training en opvolgpunten staan nu samen, per week en per dag. Dag afsluiten laat zien wat er morgen is
+- Citaten: houd in een stuk of brief een alinea vast, dan komt hij bij Notities (ook op je telefoon). Kan ook met de dagtekst
+- Verder lezen onthoudt nu ook de brieven van Nick Cave, en stelt iets nieuws voor als je een stuk uit hebt
+- Gewoontes vinken zichzelf af: getraind, en twintig minuten gelezen in de app
+- Het pijltje rechtsboven werkt nu alles bij: telefoon, rooster en agenda
+- Opgelost: een oude wijziging op de Kobo kon een nieuwere van je telefoon overschrijven
+- Tools is weg. De intervaltimer zit nog bij Sport
+
 ## Minder, en beter leesvoer
 - Weg: alle leerstof voor je opleiding, topografie, hoofdsteden, aardrijkskunde, Tijdreis, Wikirace, het fragment van de dag en Wat verandert er
 - De krant komt één keer per dag. Op deze dag en Radionieuws staan alleen nog bij Lezen

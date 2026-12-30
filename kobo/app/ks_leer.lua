@@ -1,4 +1,5 @@
--- Leerlijnen: een onderwerp in stappen, van basis naar alles door elkaar.
+-- Leren: één plek voor alles wat je wilt onthouden. Voegt de oude leerlijnen, leerkaarten en quizfouten samen.
+-- Een onderwerp gaat in stappen, van basis naar alles door elkaar.
 -- Per feit opbouwend: eerst meerkeuze, dan andersom, dan zelf typen (of zelf ophalen bij lange antwoorden).
 -- Herhaling op tijd: een feit dat goed ging komt pas na 1, 2, 4, 8, 16 en 32 dagen terug.
 -- Vragen met hetzelfde antwoord zijn één feit; in één ronde komt een antwoord maar één keer voor.
@@ -14,42 +15,57 @@ L.NEW = 6 -- nieuwe feiten per ronde
 L.ROUND = 12 -- vragen per ronde (zonder de herkansingen)
 L.MASTER = 3 -- vanaf dit vak telt een feit als beheerst
 L.UNLOCK = 0.8 -- volgende stap open als 80% van de vorige beheerst is
+L.NEW_PER_DAY = 10 -- nieuwe feiten per dag in Vandaag leren
 
 local function today() local t = os.date("*t"); return math.floor(os.time{ year = t.year, month = t.month, day = t.day, hour = 12 } / 86400) end
 local function shuffle(t) for i = #t, 2, -1 do local j = math.random(i); t[i], t[j] = t[j], t[i] end return t end
 L.shuffle = shuffle
 
--- Antwoorden vergelijken (zelfde als bij de leerkaarten)
-local norm = require("ks_cards").norm
-local function lev(a, b)
-    if #a > 40 or #b > 40 then return a == b and 0 or 99 end
-    local prev = {}
-    for j = 0, #b do prev[j] = j end
-    for i = 1, #a do
-        local cur = { [0] = i }
-        for j = 1, #b do cur[j] = math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a:byte(i) == b:byte(j) and 0 or 1)) end
-        prev = cur
-    end
-    return prev[#b]
-end
-function L.check(answers, typed)
-    local t = norm(typed)
-    if t == "" then return false end
-    for _, o in ipairs(answers) do
-        local n = norm(o)
-        if n == t then return true end
-        if lev(n, t) <= (#n >= 10 and 2 or (#n >= 5 and 1 or 0)) then return true end
-    end
-    return false
-end
+local norm = require("ks_norm").norm
+L.check = require("ks_norm").check
 
 -- Opslag -------------------------------------------------------------------------------
 
 local function boxes() return Store.get("leer.box", {}) end
+
+--- Eenmalig: voortgang van de leerkaarten en fouten uit de quiz overnemen. De oude gegevens blijven staan.
+local function merge()
+    if Store.get("leer.merged") then return end
+    Store.set("leer.merged", true)
+    local D = require("ks_leer_data")
+    L.lines()
+    local bx, t = Store.get("leer.box", {}), today()
+    for id, b in pairs(Store.get("cards.box", {})) do
+        local to
+        if id:sub(1, 2) == "q:" then to = D.factOf[id:sub(3)]
+        elseif id:sub(1, 3) == "jt:" then to = "ev:" .. id:sub(4)
+        elseif id:sub(1, 4) == "otd:" then to = id end
+        if to and type(b) == "table" and b.b and b.d and (not bx[to] or (bx[to].b or 0) < b.b) then
+            bx[to] = { b = b.b, d = b.d, n = bx[to] and bx[to].n or 1 }
+        end
+    end
+    for id in pairs(Store.get("quiz.wrong", {})) do
+        local to = D.factOf[id]
+        if to and not bx[to] then bx[to] = { b = 1, d = t, n = 1 } end
+    end
+    Store.set("leer.box", bx)
+    local old = Store.get("cards.picked")
+    if type(old) == "table" and not Store.get("leer.picked") then
+        local p = { geschiedenis = true }
+        for k, on in pairs(old) do if on and k:sub(1, 4) == "cat:" and L.line(k) then p[k] = true end end
+        Store.set("leer.picked", p)
+    end
+end
 function L.box(id) return boxes()[id] end
 
 function L.grade(fact, ok, unsure)
     local bx, t = boxes(), today()
+    if not bx[fact.id] then
+        local n = Store.get("leer.new", {})
+        if n.day ~= t then n = { day = t, n = 0 } end
+        n.n = n.n + 1
+        Store.set("leer.new", n)
+    end
     local b = bx[fact.id] or { b = 0, n = 0 }
     if ok and not unsure then b.b = math.min(#L.WAIT, b.b + 1)
     elseif ok and unsure then b.b = math.max(1, b.b)
@@ -72,7 +88,22 @@ function L.lines()
     cache.lines = require("ks_leer_data").lines()
     return cache.lines
 end
-function L.reset() cache.lines = nil end
+function L.reset() cache.lines = nil; require("ks_leer_data").reset() end
+
+--- Een antwoord in de snelle quiz. Fout: de kaart komt morgen terug bij Vandaag leren.
+function L.fromQuiz(q, ok)
+    L.lines()
+    local id = require("ks_leer_data").factOf[q.id]
+    if not id then return end
+    local bx, t = boxes(), today()
+    local b = bx[id]
+    if not ok then
+        bx[id] = { b = 1, d = t + 1, n = (b and b.n or 0) + 1, at = os.time() }
+        Store.set("leer.box", bx)
+    elseif b and b.d <= t then
+        L.grade({ id = id }, true)
+    end
+end
 
 --- Een uitgelezen stuk: jaartallen worden invulkaarten in "Uit je leeswerk". Geeft het aantal nieuwe kaarten.
 function L.fromDoc(doc)
@@ -211,14 +242,79 @@ function L.form(fact)
     return "recall"
 end
 
---- Regel voor het menu: hoeveel er vandaag te herhalen is.
-function L.summary()
-    local due, m, n = 0, 0, 0
+-- Vandaag leren: alles door elkaar --------------------------------------------------------------
+
+--- Onderwerpen waaruit nieuwe stof komt. Je eigen stof doet altijd mee.
+function L.picked() return Store.get("leer.picked", { geschiedenis = true }) end
+local function joins(line) return not line.bank and line.key ~= "geschiedenis" or L.picked()[line.key] == true end
+
+local function newToday() local n = Store.get("leer.new", {}); return n.day == today() and n.n or 0 end
+
+--- Wat er vandaag ligt: te herhalen (uit alles wat je ooit oefende) en nieuwe feiten (uit je onderwerpen).
+function L.pool()
+    merge()
+    local bx, t = boxes(), today()
+    local due, fresh = {}, {}
     for _, line in ipairs(L.lines()) do
-        local a, b, d = L.lineStats(line)
-        due, m, n = due + d, m + a, n + b
+        local open = L.openSteps(line)
+        local n = 0
+        for i, st in ipairs(line.steps) do
+            for _, f in ipairs(st.facts) do
+                local b = bx[f.id]
+                if b then if b.d <= t then due[#due + 1] = f end
+                elseif open[i] and joins(line) and n < 12 then n = n + 1; fresh[#fresh + 1] = { f = f, n = n } end
+            end
+        end
     end
-    return (due > 0 and (due .. " te herhalen · ") or "") .. m .. " van " .. n .. " beheerst"
+    -- om en om uit de onderwerpen, elk in zijn eigen volgorde
+    shuffle(fresh)
+    table.sort(fresh, function(a, b) return a.n < b.n end)
+    local new = {}
+    for i, x in ipairs(fresh) do new[i] = x.f end
+    return due, new
+end
+
+--- De ronde van vandaag: eerst herhalen, dan nieuw tot het dagmaximum. extra: nog eens tien nieuwe.
+function L.todayRound(max, extra)
+    local due, fresh = L.pool()
+    local bx = boxes()
+    shuffle(due)
+    table.sort(due, function(a, b) return bx[a.id].b < bx[b.id].b end)
+    local out, seen = {}, {}
+    local function add(f)
+        local key = norm(f.a)
+        if seen[key] or #out >= max then return false end
+        seen[key] = true
+        out[#out + 1] = f
+        return true
+    end
+    for _, f in ipairs(due) do add(f) end
+    local room = extra and L.NEW_PER_DAY or math.max(0, L.NEW_PER_DAY - newToday())
+    for _, f in ipairs(fresh) do if room > 0 and add(f) then room = room - 1 end end
+    return shuffle(out)
+end
+
+function L.todayStats()
+    local due, fresh = L.pool()
+    return #due, math.min(#fresh, math.max(0, L.NEW_PER_DAY - newToday()))
+end
+
+--- Regel voor het menu.
+function L.summary()
+    local due, new = L.todayStats()
+    if due == 0 and new == 0 then return "Klaar voor vandaag" end
+    local parts = {}
+    if due > 0 then parts[#parts + 1] = due .. " te herhalen" end
+    if new > 0 then parts[#parts + 1] = new .. " nieuw" end
+    return table.concat(parts, ", ")
+end
+
+function L.startToday(app, max, title)
+    max = max or L.ROUND
+    local list = L.todayRound(max)
+    if #list == 0 then list = L.todayRound(max, true) end
+    app.lr = { list = list, i = 1, again = {}, goed = 0, fout = 0, title = title or "Vandaag leren", max = max }
+    app:go(L.q)
 end
 
 -- Schermen -----------------------------------------------------------------------------------
@@ -234,22 +330,67 @@ end
 
 function L.home(app)
     local W = UI.INNER()
-    local items = { UI.header("Leerlijnen", function() app:back() end, "Stap voor stap, van basis naar alles door elkaar") }
+    local sum = L.summary()
+    local finished = sum == "Klaar voor vandaag"
+    local items = { UI.header("Leren", function() app:back() end, "Wat je kent, komt steeds later terug") }
+    table.insert(items, UI.card(UI.vgroup({
+        UI.text("Vandaag", { font = "bold", size = 17, color = UI.INK2, bg = UI.FILL }),
+        UI.vspace(4),
+        UI.text(sum, { size = 24, font = "medium", width = W - UI.px(44), bg = UI.FILL }),
+    }), { fill = true, border = 0 }))
+    table.insert(items, UI.vspace(12))
+    table.insert(items, UI.buttonRow({
+        { finished and "Nog een ronde" or "Start", function() L.startToday(app) end, primary = not finished },
+        { "Snelle quiz", function() app:go(require("ks_quizui").quick()) end },
+    }))
+    table.insert(items, UI.vspace(16))
+    table.insert(items, UI.section("Je onderwerpen"))
     for _, line in ipairs(L.lines()) do
-        local m, n, due, cur = L.lineStats(line)
-        local sub = ("Stap %d van %d · %d van %d beheerst"):format(cur, #line.steps, m, n) .. (due > 0 and (" · " .. due .. " te herhalen") or "")
-        table.insert(items, UI.Tap:new{ label = line.name, callback = function() app.leerLine = line.key; app:go(L.linePage) end, UI.vgroup({
-            UI.vspace(12),
-            UI.hgroup({ UI.icon(line.icon or "school", 24, UI.BLACK), UI.hspace(14), UI.vgroup({
-                UI.text(line.name, { size = 21, font = "medium" }),
-                UI.vspace(3),
-                UI.text(sub, { size = 15, color = UI.INK2, width = W - UI.px(40) }),
-                UI.vspace(8),
-                bar(n > 0 and m / n or 0, W - UI.px(40)),
-            }) }, "top"),
-            UI.vspace(12),
-            UI.line(W),
-        }) })
+        if joins(line) then
+            local m, n, due, cur = L.lineStats(line)
+            local sub = (#line.steps > 1 and not line.allOpen and ("Stap %d van %d · "):format(cur, #line.steps) or "")
+                .. ("%d van %d beheerst"):format(m, n) .. (due > 0 and (" · " .. due .. " te herhalen") or "")
+            table.insert(items, UI.Tap:new{ label = line.name, callback = function()
+                if #line.steps == 1 and line.bank then return L.start(app, line) end
+                app.leerLine = line.key
+                app:go(L.linePage)
+            end, UI.vgroup({
+                UI.vspace(12),
+                UI.hgroup({ UI.icon(line.icon or "school", 24, UI.BLACK), UI.hspace(14), UI.vgroup({
+                    UI.text(line.name, { size = 20, font = "medium", width = W - UI.px(40) }),
+                    UI.vspace(3),
+                    UI.text(sub, { size = 15, color = UI.INK2, width = W - UI.px(40) }),
+                    UI.vspace(8),
+                    bar(n > 0 and m / n or 0, W - UI.px(40)),
+                }) }, "top"),
+                UI.vspace(12),
+                UI.line(W),
+            }) })
+        end
+    end
+    return UI.page(UI.vgroup(items), UI.button("Onderwerpen kiezen", function() app:go(L.pick) end, { width = W }))
+end
+
+--- Uit welke onderwerpen komt nieuwe stof?
+function L.pick(app)
+    local W = UI.INNER()
+    local picked = L.picked()
+    local items = { UI.header("Onderwerpen kiezen", function() app:back() end, "Hieruit komt nieuwe stof. Je eigen stof doet altijd mee.") }
+    for _, line in ipairs(L.lines()) do
+        if line.bank or line.key == "geschiedenis" then
+            local on = picked[line.key] == true
+            local n = 0
+            for _, st in ipairs(line.steps) do n = n + #st.facts end
+            table.insert(items, UI.Tap:new{ label = line.name, callback = function()
+                local p = {}
+                for k, v in pairs(picked) do p[k] = v end
+                p[line.key] = (not on) or nil
+                Store.set("leer.picked", p)
+                app:refresh()
+            end, UI.vgroup({ UI.vspace(9), UI.hgroup({ UI.checkbox(on), UI.hspace(16),
+                UI.text(line.name, { size = 19, font = "medium", max_width = W - UI.px(160) }), UI.hspace(10), UI.text(tostring(n), { size = 16, color = UI.INK3 }) }),
+                UI.vspace(9), UI.line(W) }) })
+        end
     end
     return UI.page(UI.vgroup(items))
 end
@@ -429,8 +570,14 @@ function L.done(app)
         end
     end
     table.insert(items, UI.vspace(24))
+    if #s.list > 0 then pcall(function() require("ks_habits").auto("Iets geleerd") end) end
     table.insert(items, UI.buttonRow({
-        { "Nog een ronde", function() local line = s.line; app.lr = nil; app:back(); if line then L.start(app, line) end end },
+        { "Nog een ronde", function()
+            local line, max, title = s.line, s.max, s.title
+            app.lr = nil
+            app:back()
+            if line then L.start(app, line) else L.startToday(app, max, title) end
+        end },
         { "Terug", function() app.lr = nil; app:back() end, primary = true },
     }))
     return UI.page(UI.vgroup(items))

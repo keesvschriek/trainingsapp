@@ -3,7 +3,7 @@
 
 local D = {}
 
-local function norm(s) return require("ks_cards").norm(s) end
+local function norm(s) return require("ks_norm").norm(s) end
 
 local function short(a) return #a <= 24 and not a:find("[,;:]") and select(2, a:gsub("%S+", "")) <= 3 end
 
@@ -16,6 +16,9 @@ end
 -- Vragenbank: feiten met hetzelfde antwoord samenvoegen ----------------------------------------------
 
 local bank
+--- Van welke kaart is deze quizvraag? (zelfde antwoord = zelfde kaart)
+D.factOf = {}
+function D.reset() bank = nil end
 local function questions()
     if bank then return bank end
     local Q = require("ks_quiz")
@@ -38,9 +41,11 @@ local function bankStep(name, filter, byAnswer)
             if f then
                 f.variants = f.variants or { { q = f.q, opts = f.opts } }
                 table.insert(f.variants, { q = q.q, opts = opts })
+                D.factOf[q.id] = f.id
             else
                 f = { id = "b:" .. q.id, q = q.q, a = q.a[1], opts = opts, why = q.why, typeable = short(q.a[1]) }
                 if mergeable then byAnswer[key] = f end
+                D.factOf[q.id] = f.id
                 facts[#facts + 1] = f
             end
         end
@@ -136,11 +141,30 @@ local function readLine()
     return { key = "gelezen", name = "Uit je leeswerk", icon = "book", sub = "Jaartallen uit stukken die je hebt uitgelezen", steps = steps, allOpen = true }
 end
 
+--- Wat je bij Op deze dag hebt bewaard.
+local function savedLine()
+    local facts = {}
+    for _, c in ipairs(require("ks_otd").saved()) do
+        facts[#facts + 1] = { id = "otd:" .. c.id, q = c.front, a = c.back, typeable = true, opts = yearOpts(c.back), why = c.why }
+    end
+    if #facts == 0 then return nil end
+    return { key = "otd", name = "Op deze dag (bewaard)", icon = "star", sub = "Gebeurtenissen die je zelf hebt bewaard", steps = { { name = "Bewaard", facts = facts } }, allOpen = true }
+end
+
+local IN_HISTORY = { geschiedenis = true, wereldgeschiedenis = true, wereldleiders = true }
+
+--- Alle onderwerpen. Je eigen dingen eerst, dan de vragenbank.
 function D.lines()
+    D.factOf = {}
     local out = { historyLine() }
-    local own, rd = ownLine(), readLine()
-    if own then out[#out + 1] = own end
-    if rd then out[#out + 1] = rd end
+    for _, l in ipairs({ ownLine() or false, readLine() or false, savedLine() or false }) do if l then out[#out + 1] = l end end
+    local data = require("ks_quiz").load(require("ks_main").dir)
+    for _, c in ipairs(data.cats or {}) do
+        if not IN_HISTORY[c.key] then
+            local st = bankStep("Vragen", cat(c.key))
+            if #st.facts > 0 then out[#out + 1] = { key = "cat:" .. c.key, name = c.name, icon = "school", sub = c.group, steps = { st }, allOpen = true, bank = true } end
+        end
+    end
     return out
 end
 

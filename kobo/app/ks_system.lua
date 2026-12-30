@@ -137,13 +137,7 @@ local function tickInner()
         UIManager:suspend()
     elseif app and not state.suspended then
         -- alleen de statusbalk verversen: geen knipperen, de rest van het scherm blijft staan
-        local top = app.stack and app.stack[#app.stack]
-        local ok, Tools = pcall(require, "ks_tools")
-        if ok and top == Tools.clock then
-            app:render("ui") -- wereldklok: hele scherm met de nieuwe tijden
-        else
-            Sys.refreshBar()
-        end
+        Sys.refreshBar()
     end
 end
 
@@ -161,26 +155,41 @@ function Sys.onSuspend()
     Store.flush()
 end
 
---- Tik op het pijltje rechtsboven: meteen synchroniseren met de telefoon (en het scherm schoon).
+--- Tik op het pijltje rechtsboven: telefoon, rooster en agenda bijwerken (en het scherm schoon).
 function Sys.quickSync(app)
-    local Sync = require("ks_sync")
+    local Sync, Ro, Ag = require("ks_sync"), require("ks_rooster"), require("ks_agenda")
     if Sys.busy then return end
-    if not Sync.connected() then
-        Sys.note, Sys.noteUntil = "Nog niet gekoppeld: Instellingen, Telefoon-app", os.time() + 6
+    if not Sync.connected() and not Ro.connected() and not Ag.connected() then
+        Sys.note, Sys.noteUntil = "Nog niets gekoppeld: zie Instellingen", os.time() + 6
         app:cleanScreen()
         return
     end
-    Sys.busy = "synchroniseren"
+    Sys.busy = "bijwerken"
     app:render("ui")
-    Sync.refresh(function(ok, msg)
+    local function finish(note)
         Sys.busy = nil
-        local n = require("ks_sync").lastInbox or 0
-        Sys.note, Sys.noteUntil = ok and (n > 0 and ("Bij, " .. n .. " nieuw van je telefoon") or "Alles is bij") or tostring(msg), os.time() + 8
+        Sys.note, Sys.noteUntil = note, os.time() + 8
         app:render("page")
         app:cleanScreen()
         -- melding na een tijdje weer weg
         UIManager:scheduleIn(9, function() if Sys.app and not Sys.reading() then Sys.app:render("ui") end end)
-    end)
+    end
+    require("ks_net").online(function()
+        local bad = {}
+        local function run(name, fn)
+            local called, ok, err = pcall(fn)
+            if not called or not ok then
+                bad[#bad + 1] = name
+                require("logger").warn("Kees Personal bijwerken:", name, tostring(called and err or ok))
+            end
+        end
+        local n = 0
+        if Sync.connected() then run("telefoon", function() return Sync.syncNow() end); n = Sync.lastInbox or 0 end
+        if Ro.connected() then run("rooster", Ro.fetchNow) end
+        if Ag.connected() then run("agenda", Ag.fetchNow) end
+        if #bad > 0 then return finish("Lukte niet: " .. table.concat(bad, ", ")) end
+        finish(n > 0 and ("Bij, " .. n .. " nieuw van je telefoon") or "Alles is bij")
+    end, { onFail = function(m) finish(tostring(m)) end })
 end
 
 --- Ochtend- en avondronde: krant (en training) ophalen als die editie er nog niet is.
@@ -330,6 +339,9 @@ function Sys.settingsPage(app)
     local Sport = require("ks_sport")
     table.insert(items, UI.row("Telefoon-app", require("ks_sync").connected() and "Gekoppeld" or "Nog niet gekoppeld", "›", function() app:go(require("ks_sync").settings) end, W, "sync"))
     table.insert(items, UI.row("Sport", Sport.connected() and "Gekoppeld met intervals.icu" or "Nog niet gekoppeld", "›", function() app:go(Sys.sportPage) end, W, "run"))
+    local Av = require("ks_avond")
+    table.insert(items, UI.row("Avondstand", "Alleen lezen, dagtekst en dag afsluiten", Av.nightFrom() == 0 and "Uit" or ("Vanaf " .. Av.nightFrom() .. ":00"), function() Av.nextNight(); app:refresh() end, W, "moon"))
+    table.insert(items, UI.row("Agenda van thuis", require("ks_agenda").connected() and "Gekoppeld met FamilyWall" or "Nog niet gekoppeld", "›", function() app.agMsg = nil; app:go(require("ks_agenda").settings) end, W, "home_outline"))
     table.insert(items, UI.row("Rooster", require("ks_rooster").connected() and "Gekoppeld met Zermelo" or "Nog niet gekoppeld", "›", function() app:go(require("ks_rooster").settings) end, W, "calendar"))
     table.insert(items, UI.row("Nieuws", "Rubrieken en automatisch ophalen", "›", function() app:go(require("ks_news").settings) end, W, "news"))
     do

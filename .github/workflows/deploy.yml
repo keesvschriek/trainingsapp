@@ -30,9 +30,14 @@ jobs:
           BASE_PATH: /${{ github.event.repository.name }}/
           VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+      - run: npx tsx scripts/export-kobo.ts kobo/app/data
+      # elk scherm openen in een nagebootste Kobo; gaat er iets mis, dan wordt er niets gepubliceerd
+      - name: Kobo-schermen testen
+        run: |
+          pip install --quiet --break-system-packages lupa==2.9 pillow==13.0.0.post1
+          python3 kobo/test/nabootsing/test.py
       - name: Kobo-app voor bijwerken via wifi
         run: |
-          npx tsx scripts/export-kobo.ts kobo/app/data
           KOBO_VERSION="$(date -u +%Y-%m-%d)-$(git rev-parse --short HEAD)" node scripts/kobo-pages.mjs dist/kobo
           # de zip om met de kabel te installeren, altijd de nieuwste
           sudo apt-get install -y -qq zip >/dev/null

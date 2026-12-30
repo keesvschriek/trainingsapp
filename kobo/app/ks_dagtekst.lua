@@ -52,6 +52,9 @@ function D.page(app)
             UI.text(evening and t.avond or t.ochtend, { font = "serif", size = 22, width = UI.INNER() - UI.px(48), line_height = 0.4, bg = UI.FILL }),
         }), { fill = true, border = 0, pad = UI.px(22) }),
     }
+    table.insert(items, UI.vspace(14))
+    table.insert(items, UI.Tap:new{ label = "Bewaren", callback = function() require("ks_reader").quote(app, t.tekst, t.wie .. ", " .. t.werk) end,
+        UI.hgroup({ UI.icon("star", 18, UI.INK2), UI.hspace(8), UI.text("Bewaren bij Citaten", { size = 16, color = UI.INK2 }) }) })
     local footer = UI.vgroup({
         UI.text("Vrij vertaald uit rechtenvrije bronnen. Elke dag een nieuwe tekst.", { size = 15, color = UI.INK2, width = UI.INNER() }),
         UI.vspace(10),

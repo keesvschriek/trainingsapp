@@ -6,13 +6,14 @@ rustig zwart-wit ontwerp met grote tikvlakken, alleen gedeeltelijke verversing, 
 en alleen echte testresultaten melden.
 
 ## Architectuur
+- Testen: `kobo/test/nabootsing/test.py` opent elk scherm in een nagebootste Kobo en draait bij elke publicatie. Gaat er iets mis, dan gaat er niets online.
 - Motor: KOReader (Lua), gestart via NickelMenu met KEES_STUDY=1; de patch `2-kees-study.lua` neemt het scherm over.
 - Eén module per onderdeel in `kobo/app/ks_*.lua`. Het beginscherm laadt onderdelen via `pcall`.
 - Opslag: `settings/keesstudy.lua` (LuaSettings, met `.old`) plus een dagelijkse kopie in `settings/keesstudy-backup/` (7 dagen).
 - Bijwerken via wifi: `manifest.json` op GitHub Pages met versie, wijzigingen en md5 per bestand; vorige versie in `app/.backup`.
 
 ## Klaar
-- Kees Study (map): schaken leren, tegen de computer, leerkaarten, quiz
+- Kees Study (map): Leren (één motor voor geschiedenis, vragenbank, eigen stof en leeswerk), schaken, puzzels
 - Beginscherm met mappen, statusbalk (tijd, batterij, wifi, schermtijd)
 - Dagtekst (ochtend/avond), gewoontes (reeksen, 7 en 30 dagen)
 - Instellingen: lettergrootte (vier stappen, schermen die niet passen worden automatisch iets compacter), automatisch slapen, schermtijd, back-ups
@@ -23,7 +24,7 @@ en alleen echte testresultaten melden.
 - Krant: NOS-feeds, één keer per dag, offline lezen
 
 - Sport: schema van twee weken en per dag bladeren; kracht en tests als notitie via de telefoon-app
-- Toolbox: rekenmachine, stopwatch, tempo berekenen, omrekenen, wereldklok, intervaltimer
+- Intervaltimer (bij Sport)
 - Automatisch volledig verversen om de zoveel schermen (instelbaar)
 
 ## Telefoon en Kobo gelijktrekken (gestart 16 nov)

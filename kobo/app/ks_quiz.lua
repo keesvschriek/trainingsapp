@@ -100,15 +100,6 @@ function Q.pick(cats, n)
     return out
 end
 
-function Q.wrongList(n)
-    local wrong = Store.get("quiz.wrong", {})
-    local out = {}
-    for _, q in ipairs(Q.visible()) do if wrong[q.id] then out[#out + 1] = q end end
-    shuffle(out)
-    while #out > n do table.remove(out) end
-    return out
-end
-
 function Q.answered(q, right)
     local stats = Store.get("quiz.stats", { answered = 0, correct = 0, days = {} })
     stats.answered = stats.answered + 1
@@ -122,27 +113,17 @@ function Q.answered(q, right)
     local wrong = Store.get("quiz.wrong", {})
     wrong[q.id] = (not right) or nil
     Store.set("quiz.wrong", wrong)
+    pcall(function() require("ks_leer").fromQuiz(q, right) end)
 end
 
 function Q.hide(q)
     local removed = Store.get("quiz.removed", {})
     removed[q.id] = true
     Store.set("quiz.removed", removed)
+    pcall(function() require("ks_leer").reset() end)
 end
 
 function Q.stats() return Store.get("quiz.stats", { answered = 0, correct = 0, days = {} }) end
-
-function Q.streak()
-    local days = Q.stats().days
-    local t = os.time()
-    if not days[os.date("%Y-%m-%d", t)] then t = t - 86400 end
-    local n = 0
-    while days[os.date("%Y-%m-%d", t)] do
-        n = n + 1
-        t = t - 86400
-    end
-    return n
-end
 
 --- Sla een uitslag op. Geeft (isRecord, vorigRecord) terug.
 function Q.saveResult(key, score)
@@ -175,6 +156,7 @@ function Q.updatePacks(callback)
         data = nil
         Q.load(require("ks_main").dir)
         local added = #data.questions - before
+        pcall(function() require("ks_leer").reset() end)
         callback(true, added > 0 and (added .. " nieuwe vragen binnen.") or "Geen nieuwe vragen: je bent bij.")
     end, { onFail = function(msg) callback(false, msg) end })
 end

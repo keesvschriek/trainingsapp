@@ -185,7 +185,7 @@ function R.open(app, it)
     m.done = true
     setMeta(it.name, m)
     app.readMsg = nil
-    pcall(function() require("ks_avond").setLastRead({ kind = "doc", name = it.name, title = m.title or it.title }) end)
+    pcall(function() require("ks_avond").setLastRead({ kind = "doc", name = it.name, id = doc.id, title = m.title or it.title }) end)
     app.rdDoc = doc
     app.rdPages = nil
     app:go(require("ks_reader").page)
@@ -288,7 +288,7 @@ end
 function R.page(app)
     local W = UI.INNER()
     local items = { UI.header("Te lezen", function() app.readPg = nil; app.readMsg = nil; app.readEdit = nil; app:back() end,
-        "Achtergrondstukken, Wikipedia en van je telefoon") }
+        "Houd in een stuk een alinea vast om hem te bewaren") }
     local list = R.list()
     local rows = {}
     for _, it in ipairs(list) do

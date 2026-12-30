@@ -198,12 +198,9 @@ local function remember(name) Store.set("last.module", name) end
 
 --- Map "Kees Study": leren en spelen. Schaken en puzzels hebben elk een eigen mapje, zodat alles op één scherm past.
 function M.studyFolder(app)
-    local QuizUI = require("ks_quizui")
     local items = {
         UI.header("Kees Study", function() app:back() end, "Leren, schaken en puzzels"),
-        UI.row("Leerlijnen", safe(require("ks_leer").summary, "Geschiedenis en je eigen stof"), "›", function() remember("Leerlijnen"); app:go(require("ks_leer").home) end, nil, "school"),
-        UI.row("Leerkaarten", safe(require("ks_cards").summary, ""), "›", function() remember("Leerkaarten"); app:go(require("ks_cards").home) end, nil, "brain"),
-        UI.row("Quiz", safe(QuizUI.summary, ""), "›", function() remember("Quiz"); app:go(QuizUI.home) end, nil, "help"),
+        UI.row("Leren", safe(require("ks_leer").summary, ""), "›", function() remember("Leren"); app:go(require("ks_leer").home) end, nil, "school"),
         UI.row("Schaken", "Lessen, tegen de computer en de puzzel van de dag", "›", function() app:go(M.chessFolder) end, nil, "chess"),
         UI.row("Puzzels", "Woordzoeker en tijdlijn", "›", function() app:go(M.puzzleFolder) end, nil, "list_checks"),
     }
@@ -259,8 +256,7 @@ function M.growFolder(app)
         UI.header("Ontwikkeling", function() app:back() end, "Elke dag een beetje"),
         UI.row("Opvolgen", safe(require("ks_opvolg").homeLine, ""), "›", function() app.ovPg = 1; app.ovLast = nil; app:go(require("ks_opvolg").page) end, nil, "list_checks"),
         UI.row("Notities", safe(require("ks_notes").summary, ""), "›", function() app.noteFolder = nil; app.notePg = 1; app:go(require("ks_notes").page) end, nil, "pencil"),
-        UI.row("Agenda", safe(require("ks_agenda").summary, ""), "›", function() app.agPg = 1; app:go(require("ks_agenda").page) end, nil, "calendar"),
-        UI.row("Je week", "Rooster, training en punten per dag", "›", function() app.weekMon = nil; app:go(require("ks_week").page) end, nil, "calendar"),
+        UI.row("Agenda", "Rooster, thuis, training en punten per dag", "›", function() app.weekMon = nil; app:go(require("ks_week").page) end, nil, "calendar"),
         UI.row("Dag afsluiten", safe(require("ks_avond").summary, ""), "›", function() app:go(require("ks_avond").page) end, nil, "moon"),
         UI.row("Gewoontes", ("%d van %d gedaan vandaag"):format(done or 0, total or 0), "›", function() remember("Gewoontes"); app:go(H.page) end, nil, "list_checks"),
     }
@@ -275,7 +271,40 @@ local function greeting()
     return "Goedenavond"
 end
 
+--- Avondstand: alleen de dagtekst, lezen en dag afsluiten.
+local function nightPage(app)
+    local W = UI.INNER()
+    local A = require("ks_avond")
+    local t = require("ks_dagtekst").today()
+    local items = {
+        UI.text(M.dateText(), { size = 17, color = UI.INK2 }),
+        UI.vspace(2),
+        UI.text(greeting() .. ", Kees", { font = "display", size = 34, width = W }),
+        UI.vspace(26),
+        UI.Tap:new{ label = "Dagtekst", callback = function() app.dagMode = "avond"; app:go(require("ks_dagtekst").page) end, UI.vgroup({
+            UI.text(t.tekst, { font = "serif", size = 23, width = W, line_height = 0.45, height = math.floor(UI.H() * 0.3) }),
+            UI.vspace(10),
+            UI.text(t.wie .. " · " .. t.werk, { size = 15, color = UI.INK2, width = W }),
+            UI.vspace(20),
+            UI.text(t.avond, { font = "serif", size = 20, width = W, color = UI.INK2, line_height = 0.4, height = UI.px(90) }),
+        }) },
+        UI.vspace(28),
+        UI.line(W),
+    }
+    local lr = safe(A.suggest)
+    if lr and lr.label ~= "Lezen" then table.insert(items, UI.row(lr.title, lr.label .. " · " .. (lr.sub or ""), "›", function() lr.open(app) end, W, "book")) end
+    table.insert(items, UI.row("Alles om te lezen", "Stukken, brieven en Op deze dag", "›", function() app:go(M.readFolder) end, W, "news"))
+    table.insert(items, UI.row("Naar je boeken", "Sluit de app en ga naar de Kobo-bibliotheek", "›", function() app:toKobo() end, W, "home_outline"))
+    table.insert(items, UI.row("Dag afsluiten", safe(A.summary, ""), "›", function() app:go(A.page) end, W, "moon"))
+    return UI.page(UI.vgroup(items), UI.button("Toch alles tonen", function() app.showAll = true; app:refresh() end, { width = W, small = true }))
+end
+
 local function homePage(app)
+    if safe(require("ks_avond").isNight) then
+        if not app.showAll then return nightPage(app) end
+    else
+        app.showAll = nil
+    end
     local D = require("ks_dagtekst")
     local H = require("ks_habits")
     local Sport = require("ks_sport")
@@ -295,17 +324,17 @@ local function homePage(app)
         local nextLes = safe(require("ks_rooster").next)
         if nextLes then
             table.insert(items, UI.vspace(6))
-            table.insert(items, UI.Tap:new{ label = "Rooster", callback = function() app.roosterDay = 0; app:go(require("ks_rooster").page) end,
+            table.insert(items, UI.Tap:new{ label = "Rooster", callback = function() require("ks_week").today(app) end,
                 UI.hgroup({ UI.icon("calendar", 19, UI.INK2), UI.hspace(8), UI.text(nextLes, { size = 16, color = UI.INK2, max_width = W - UI.px(40) }) }) })
         end
         local agLine = safe(require("ks_agenda").homeLine)
         if agLine then
             table.insert(items, UI.vspace(6))
-            table.insert(items, UI.Tap:new{ label = "Agenda", callback = function() app.agPg = 1; app:go(require("ks_agenda").page) end,
+            table.insert(items, UI.Tap:new{ label = "Agenda", callback = function() require("ks_week").today(app) end,
                 UI.hgroup({ UI.icon("home_outline", 19, UI.INK2), UI.hspace(8), UI.text(agLine, { size = 16, color = UI.INK2, max_width = W - UI.px(60) }), UI.icon("chevron_right", 18, UI.INK3) }) })
         end
         local ovLine = safe(require("ks_opvolg").homeLine)
-        if ovLine then
+        if ovLine and not require("ks_avond").isEvening() then -- 's avonds staat Opvolgen al op een kaart
             table.insert(items, UI.vspace(6))
             table.insert(items, UI.Tap:new{ label = "Opvolgen", callback = function() app.ovPg = 1; app.ovLast = nil; app:go(require("ks_opvolg").page) end,
                 UI.hgroup({ UI.icon("list_checks", 19, UI.INK2), UI.hspace(8), UI.text(ovLine, { size = 16, color = UI.INK2, max_width = W - UI.px(60) }), UI.icon("chevron_right", 18, UI.INK3) }) })
@@ -354,14 +383,14 @@ local function homePage(app)
                 return { v = v, cb = cb, label = label }
             end
             local e = safe(A.entry)
-            local lr = safe(A.lastRead)
-            local C = require("ks_cards")
+            local lr = safe(A.suggest) or { label = "Lezen", title = "Iets om te lezen", open = function() app:go(M.readFolder) end }
+            local C = require("ks_leer")
             local row1 = {
                 half_card("moon", "Dag afsluiten", (e and e.done) and "Afgesloten" or "Hoe was je dag?", safe(A.summary, ""), function() app:go(A.page) end),
-                half_card("book", "Verder lezen", lr and lr.title or "Iets om te lezen", lr and "Te lezen" or "Stukken, brieven, Op deze dag", function() A.continueReading(app) end),
+                half_card("book", lr.label, lr.title, lr.sub, function() lr.open(app) end),
             }
             local row2 = {
-                half_card("brain", "Kort leren", "10 leerkaarten", safe(C.summary, ""), function() C.ten(app) end),
+                half_card("brain", "Kort leren", "10 vragen", safe(C.summary, ""), function() C.startToday(app, 10, "Kort leren") end),
                 os.date("%w") == "0"
                     and half_card("calendar", "Zondag", "Je week", "Rooster, training, module en punten", function() app.weekMon = nil; app:go(require("ks_week").page) end)
                     or half_card("list_checks", "Opvolgen", (#safe(require("ks_opvolg").open, {}) .. " open"), "Tik voor je lijst", function() app.ovPg = 1; app.ovLast = nil; app:go(require("ks_opvolg").page) end),
@@ -451,7 +480,6 @@ local function homePage(app)
             { "chess", "Kees Study", function() app:go(M.studyFolder) end, true },
             { "run", "Sport", function() app:go(Sport.page) end },
             { "leaf", "Groei", function() app:go(M.growFolder) end },
-            { "wrench", "Tools", function() app:go(require("ks_tools").menu) end },
             { "book", "Lezen", function() app:go(M.readFolder) end },
             { "cog", "Instellingen", function() app:go(Sys.settingsPage) end },
             { "home_outline", "Kobo", function() app:toKobo() end },

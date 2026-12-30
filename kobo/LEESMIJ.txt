@@ -1,13 +1,13 @@
 Kees Personal op de Kobo
 
 Een eigen omgeving voor je Kobo Elipsa 2E. Op het beginscherm de dagtekst, je
-training van vandaag, je gewoontes en het nieuws, en onderaan zes apps:
-- Kees Study: schaaklessen, tegen de computer spelen, leerkaarten en quiz
+training van vandaag, je gewoontes en het nieuws, en onderaan de apps:
+- Kees Study: leren, schaken en puzzels
 - Sport: training uit intervals.icu, deze week, je vorm en een intervaltimer
 - Groei: opvolgen, notities, agenda, je week en gewoontes
 - Nieuws: krant van de NOS, één keer per dag, offline te lezen
 - Lezen: stukken, The Red Hand Files, Op deze dag en je Kobo-boeken
-- Instellingen: lettergrootte, slapen, schermtijd, sport, nieuws, back-ups en bijwerken
+- Instellingen: lettergrootte, slapen, avondstand, schermtijd, sport, nieuws, back-ups en bijwerken
 Rechtsboven ververs je het scherm (één flits), het huisje brengt je terug.
 
 Lettertypes: Inter (SIL Open Font License) en iconen uit de Nerd Fonts-set van

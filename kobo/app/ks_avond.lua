@@ -42,13 +42,42 @@ end
 function A.setLastRead(v) Store.set("last.read", v) end
 function A.lastRead() local v = Store.get("last.read"); return type(v) == "table" and v.kind ~= "frag" and v or nil end
 
-function A.continueReading(app)
+function A.finished(id)
+    local v = A.lastRead()
+    if v and v.id == id then Store.set("last.read", nil) end
+end
+
+--- Wat nu te lezen: waar je gebleven was, anders iets nieuws. Geeft { label, title, sub, open }.
+function A.suggest()
     local v = A.lastRead()
     if v and v.kind == "doc" and v.name then
-        require("ks_reading").open(app, { name = v.name, title = v.title })
-    else
-        app:go(require("ks_main").readFolder)
+        return { label = "Verder lezen", title = v.title or "Te lezen", sub = "Waar je gebleven was", open = function(app) require("ks_reading").open(app, { name = v.name, title = v.title }) end }
     end
+    local H = require("ks_rhf")
+    if v and v.kind == "rhf" then
+        local it = H.bySlug(v.slug)
+        if it then return { label = "Verder lezen", title = it.title, sub = "The Red Hand Files #" .. it.n, open = function(app) H.open(app, it) end } end
+    end
+    for _, it in ipairs(require("ks_reading").list()) do
+        if it.new then
+            return { label = "Nieuw om te lezen", title = it.title, sub = it.sub ~= "" and it.sub or "Te lezen", open = function(app) require("ks_reading").open(app, it) end }
+        end
+    end
+    local it = H.nextUnread()
+    if it then return { label = "Nieuw om te lezen", title = it.title, sub = "The Red Hand Files #" .. it.n, open = function(app) H.open(app, it) end } end
+    return { label = "Lezen", title = "Iets om te lezen", sub = "Stukken, brieven en Op deze dag", open = function(app) app:go(require("ks_main").readFolder) end }
+end
+
+-- Avondstand: vanaf een ingesteld uur alleen lezen, dagtekst en dag afsluiten. 0 = uit.
+A.NIGHT = { 20, 21, 22, 0 }
+function A.nightFrom() return Store.get("set.night", 21) end
+function A.isNight()
+    local from, h = A.nightFrom(), tonumber(os.date("%H"))
+    return from > 0 and (h >= from or h < 5)
+end
+function A.nextNight()
+    for i, v in ipairs(A.NIGHT) do if v == A.nightFrom() then Store.set("set.night", A.NIGHT[i % #A.NIGHT + 1]); return end end
+    Store.set("set.night", 21)
 end
 
 function A.page(app)
@@ -71,6 +100,17 @@ function A.page(app)
             app:refresh()
         end)
     end)
+
+    -- morgen in één blik: lessen, thuis, training en punten
+    local after = tonumber(os.date("%H")) < 4 and 0 or 1
+    local d = O.addDays(O.today(), after)
+    local ok, lines = pcall(function() return require("ks_week").lines(d) end)
+    if ok and #lines > 0 then
+        table.insert(items, UI.vspace(14))
+        table.insert(items, UI.section("Morgen", W))
+        table.insert(items, UI.Tap:new{ label = "Morgen", callback = function() app.weekDay = d; app.weekMsg = nil; app:go(require("ks_week").day) end,
+            UI.text(table.concat(lines, "\n"), { size = 18, width = W }) })
+    end
 
     local morgen = e.morgen or {}
     block("Wat moet morgen?", #morgen > 0 and ("• " .. table.concat(morgen, "\n• ")) or nil, "Tik om een punt te typen. Het komt bij Opvolgen, ook op je telefoon.", function()
