@@ -2,6 +2,12 @@
 
 Bovenaan staat steeds de nieuwste versie. De punten onder de eerste kop zie je in de app bij Bijwerken via wifi.
 
+## Agenda uit FamilyWall
+- Jullie agenda van thuis op de Kobo, onder Groei, Agenda: de komende twee weken, ook zonder wifi. Alleen lezen
+- Koppelen met de iCal-link uit de FamilyWall-app, via de QR-code
+- Het eerstvolgende van vandaag of morgen staat ook op het beginscherm
+- The Red Hand Files: de brieven van Nick Cave, onder Lezen
+
 ## The Red Hand Files
 - De brieven van Nick Cave, onder Lezen: alles, of alleen Muziek, Geloof of Filosofie
 - Bij elke ophaalronde komt er een stuk van de lijst bij; de nieuwste brieven staan klaar om zonder wifi te lezen

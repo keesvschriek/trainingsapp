@@ -1,6 +1,6 @@
 -- Back-up van de hele Kobo in je eigen Supabase: leerlijnen, schaken, quiz, gewoontes,
 -- dag afsluiten, instellingen. Eén keer per dag, mee met de synchronisatie.
--- Geheimen gaan er niet in: de sleutel van intervals.icu, je roosterlink en de koppeling zelf.
+-- Geheimen gaan er niet in: de sleutel van intervals.icu, je roosterlink, je agendalink en de koppeling zelf.
 -- Na een reset of op een nieuwe Kobo: koppelen, dan Terugzetten.
 
 local Store = require("ks_store")
@@ -9,7 +9,7 @@ local Sync = require("ks_sync")
 local B = {}
 
 -- nooit naar de cloud, en bij terugzetten nooit overschrijven
-B.SECRET = { ["sync.cfg"] = true, ["sport.key"] = true, ["rooster.url"] = true }
+B.SECRET = { ["sync.cfg"] = true, ["sport.key"] = true, ["rooster.url"] = true, ["agenda.url"] = true }
 -- buffers die toch opnieuw worden opgehaald
 B.SKIP = { ["sport.cache"] = true, ["lichess.puzzle"] = true, ["read.meta"] = true, ["read.at"] = true, ["backup.cloud"] = true, ["ws.game"] = true }
 
@@ -82,7 +82,7 @@ function B.page(app)
     table.insert(items, UI.card(UI.text(l and ("Laatste back-up: " .. os.date("%d-%m %H:%M", l.at) .. ", " .. (l.keys or 0) .. " onderdelen, " .. math.floor((l.size or 0) / 1024) .. " kB")
         or "Nog geen back-up gemaakt. Dat gebeurt vanzelf bij de eerstvolgende synchronisatie.", { size = 18, width = W - UI.px(40) })))
     table.insert(items, UI.vspace(14))
-    table.insert(items, UI.text("Mee: leerlijnen, leerkaarten, quiz, schaken, gewoontes, dag afsluiten, opgeslagen leesposities en instellingen. Niet mee: de sleutel van intervals.icu, je roosterlink en de koppeling met de telefoon. Die zet je na een reset opnieuw.", { size = 16, color = UI.INK2, width = W }))
+    table.insert(items, UI.text("Mee: leerlijnen, leerkaarten, quiz, schaken, gewoontes, dag afsluiten, opgeslagen leesposities en instellingen. Niet mee: de sleutel van intervals.icu, je roosterlink, je agendalink en de koppeling met de telefoon. Die zet je na een reset opnieuw.", { size = 16, color = UI.INK2, width = W }))
     if app.bkMsg then
         table.insert(items, UI.vspace(14))
         table.insert(items, UI.text(app.bkMsg, { size = 18, font = "medium", width = W }))

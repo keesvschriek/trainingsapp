@@ -265,6 +265,7 @@ function M.growFolder(app)
         UI.header("Ontwikkeling", function() app:back() end, "Elke dag een beetje"),
         UI.row("Opvolgen", safe(require("ks_opvolg").homeLine, ""), "›", function() app.ovPg = 1; app.ovLast = nil; app:go(require("ks_opvolg").page) end, nil, "list_checks"),
         UI.row("Notities", safe(require("ks_notes").summary, ""), "›", function() app.noteFolder = nil; app.notePg = 1; app:go(require("ks_notes").page) end, nil, "pencil"),
+        UI.row("Agenda", safe(require("ks_agenda").summary, ""), "›", function() app.agPg = 1; app:go(require("ks_agenda").page) end, nil, "calendar"),
         UI.row("Je week", "Rooster, training en punten per dag", "›", function() app.weekMon = nil; app:go(require("ks_week").page) end, nil, "calendar"),
         UI.row("Defensie-module", safe(require("ks_module").homeLine, nil) or "Aftellen en paklijst", "›", function() app:go(require("ks_module").page) end, nil, "flag"),
         UI.row("Dag afsluiten", safe(require("ks_avond").summary, ""), "›", function() app:go(require("ks_avond").page) end, nil, "moon"),
@@ -304,6 +305,12 @@ local function homePage(app)
             table.insert(items, UI.vspace(6))
             table.insert(items, UI.Tap:new{ label = "Rooster", callback = function() app.roosterDay = 0; app:go(require("ks_rooster").page) end,
                 UI.hgroup({ UI.icon("calendar", 19, UI.INK2), UI.hspace(8), UI.text(nextLes, { size = 16, color = UI.INK2, max_width = W - UI.px(40) }) }) })
+        end
+        local agLine = safe(require("ks_agenda").homeLine)
+        if agLine then
+            table.insert(items, UI.vspace(6))
+            table.insert(items, UI.Tap:new{ label = "Agenda", callback = function() app.agPg = 1; app:go(require("ks_agenda").page) end,
+                UI.hgroup({ UI.icon("home_outline", 19, UI.INK2), UI.hspace(8), UI.text(agLine, { size = 16, color = UI.INK2, max_width = W - UI.px(60) }), UI.icon("chevron_right", 18, UI.INK3) }) })
         end
         local ovLine = safe(require("ks_opvolg").homeLine)
         if ovLine then
