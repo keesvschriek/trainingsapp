@@ -94,19 +94,23 @@ function B.page(app)
     end
     return UI.page(UI.vgroup(items), UI.buttonRow({
         { "Terugzetten", function()
+            app.bkMsg = "Bezig met ophalen..."
+            app:refresh()
             require("ks_net").online(function()
                 local d, err = B.fetch()
                 if not d then app.bkMsg = err; app:refresh(); return end
-                app.bkFound = d
+                app.bkFound, app.bkMsg = d, nil
                 app:go(B.confirm)
-            end)
+            end, { onFail = function(m) app.bkMsg = m; app:refresh() end })
         end },
         { "Nu back-up maken", function()
+            app.bkMsg = "Bezig met back-up maken..."
+            app:refresh()
             require("ks_net").online(function()
                 local ok, msg = B.push()
                 app.bkMsg = msg
                 app:refresh()
-            end)
+            end, { onFail = function(m) app.bkMsg = m; app:refresh() end })
         end, primary = true },
     }))
 end

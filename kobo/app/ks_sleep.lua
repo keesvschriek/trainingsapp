@@ -1,6 +1,7 @@
 -- Slaapscherm: als de Kobo in slaap valt terwijl de app open is, komt er een rustig scherm
 -- met de dagtekst, je training en je gewoontes. E-ink kost geen stroom om stil te staan.
 
+local Device = require("device")
 local FrameContainer = require("ui/widget/container/framecontainer")
 local Geom = require("ui/geometry")
 local InputContainer = require("ui/widget/container/inputcontainer")
@@ -65,26 +66,84 @@ local function build()
     }
 end
 
+--- Leeg vel met alleen een titel (uitgeschakeld, of als het slaapscherm zelf niet lukt).
+local function plain(title, sub)
+    local M = UI.MARGIN()
+    return FrameContainer:new{ bordersize = 0, background = UI.WHITE, padding = M, padding_top = UI.px(120), margin = 0, width = UI.W(), height = UI.H(),
+        UI.vgroup({ UI.text(title, { font = "display", size = 36 }), UI.vspace(10), UI.text(sub or "", { size = 19, color = UI.INK2, width = UI.INNER() }) }) }
+end
+
 function Screen:init()
     self.dimen = Geom:new{ x = 0, y = 0, w = UI.W(), h = UI.H() }
-    local ok, w = pcall(build)
-    self[1] = ok and w or UI.page(UI.text("Kees Personal", { font = "display", size = 40 }))
+    if self.kind == "poweroff" then self[1] = plain("Uitgeschakeld", "Druk op de aan-knop om de Kobo te starten.")
+    elseif self.kind == "reboot" then self[1] = plain("Opnieuw starten", "Even geduld.")
+    else
+        local ok, w = pcall(build)
+        self[1] = ok and w or plain("Kees Personal", "De Kobo slaapt.")
+    end
 end
 
---- Voor het slapen: scherm tonen en meteen volledig tekenen.
-function S.show()
-    if not S.on() then return end
+-- Zelf slapen en wakker worden --------------------------------------------------------------
+-- Het slaapscherm van KOReader werkt alleen als er een boek of het bestandsbeheer open is. In deze app is
+-- dat niet zo. KOReader onthield dan niet dat hij sliep, en deed bij het wakker worden niets: aanraken bleef
+-- geblokkeerd en de aan-knop stuurde hem alleen opnieuw in slaap (in oudere versies crashte hij).
+-- Daarom regelt de app dit deel zelf, met precies dezelfde afspraken als KOReader.
+
+--- Slaapt de Kobo nu (of gaat hij net slapen)? Dan tekent de app niets.
+S.asleep = false
+
+local function open(event)
+    if S.widget and event then -- uitzetten terwijl hij al sliep: ander scherm
+        UIManager:close(S.widget)
+        S.widget = nil
+    end
     if S.widget then return end
-    S.widget = Screen:new{}
+    S.asleep = true
+    if not event and not S.on() then return end -- slaapscherm uit: het laatste scherm blijft staan
+    -- liggend in een boek? Het slaapscherm staat altijd rechtop.
+    local Screen_ = Device.screen
+    local okR, rot = pcall(function() return Screen_:getRotationMode() end)
+    if okR and type(rot) == "number" and rot % 2 == 1 then
+        S.rotation = rot
+        pcall(function() Screen_:setRotationMode(Screen_.DEVICE_ROTATED_UPRIGHT or 0) end)
+    end
+    S.widget = Screen:new{ kind = event, modal = true, covers_fullscreen = true }
     UIManager:show(S.widget, "full")
-    UIManager:forceRePaint()
 end
 
---- Na het wakker worden: weg ermee.
-function S.hide()
+local function close()
+    S.asleep = false
+    if S.rotation then
+        pcall(function() Device.screen:setRotationMode(S.rotation) end)
+        S.rotation = nil
+    end
     if S.widget then
         UIManager:close(S.widget, "full")
         S.widget = nil
+    end
+end
+
+function S.install()
+    local SS = require("ui/screensaver")
+    if SS.ks_own then return end
+    SS.ks_own = true
+    SS.setup = function(self, event) self.ks_event = event end
+    SS.show = function(self)
+        -- eerst alles wat nog loopt stoppen: slapen met wifi aan kan de Kobo laten hangen
+        S.asleep = true
+        pcall(function() require("ks_net").pause("Gestopt omdat de Kobo ging slapen.") end)
+        Device.screen_saver_mode = true
+        Device.screen_saver_lock = false
+        local ok, err = pcall(open, self.ks_event)
+        if not ok then require("ks_log").fail("slaapscherm", err) end
+    end
+    SS.close = function()
+        local ok, err = pcall(close)
+        if not ok then require("ks_log").fail("wakker worden", err) end
+        pcall(function() require("ks_net").resume() end)
+        Device.screen_saver_mode = false
+        Device.screen_saver_lock = false
+        return true
     end
 end
 

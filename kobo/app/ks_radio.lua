@@ -158,9 +158,11 @@ function R.page(app)
         app:refresh()
         require("ks_net").online(function()
             local ok, err = R.fetchNow()
-            app.radioMsg = ok and nil or err
+            app.radioMsg = nil
+            if not ok then app.radioMsg = err end
+            if not app:mayMove() then return end -- intussen ergens anders: de berichten staan klaar
             if ok then app:back(); R.open(app) else app:refresh() end
-        end)
+        end, { onFail = function(m) app.radioMsg = m; app:refresh() end })
     end, { width = W, primary = true }))
 end
 

@@ -9,7 +9,8 @@ HERE=os.path.dirname(os.path.abspath(__file__))
 APP=os.path.abspath(os.path.join(HERE,'..','..','app'))
 import tempfile
 D=os.path.join(tempfile.gettempdir(),'kobo-nabootsing')
-SHOTS=os.environ.get('KOBO_BEELDEN')  # map om plaatjes van de schermen in te bewaren; shutil.rmtree(D,ignore_errors=True); os.makedirs(D)
+SHOTS=os.environ.get('KOBO_BEELDEN')  # map om plaatjes van de schermen in te bewaren
+shutil.rmtree(D,ignore_errors=True); os.makedirs(D)
 L=LuaRuntime(unpack_returned_tuples=True); g=L.globals()
 import glob
 SER=(glob.glob('/usr/share/fonts/**/*Serif-Regular.ttf',recursive=True)+glob.glob('/usr/share/fonts/**/DejaVuSerif.ttf',recursive=True)+[None])[0]

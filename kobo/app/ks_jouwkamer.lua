@@ -120,7 +120,8 @@ function J.prefetchStep(n)
             if not p.det and not tried[p.id] and #(p.topics or {}) > 0 then
                 tried[p.id] = true
                 pcall(J.enrich, p)
-                Store.set("jk.pool", pool)
+                -- tijdens het ophalen kun je gestemd hebben: de voorraad van nu bewaren, niet die van daarnet
+                Store.set("jk.pool", Store.get("jk.pool", {}))
                 left = left - 1
                 return left > 0
             end
@@ -237,9 +238,11 @@ function J.page(app)
         table.insert(items, UI.text("Er staan nu geen nieuwe moties klaar. Na de volgende stemmingen in de Kamer (meestal dinsdag) komen er nieuwe bij.", { size = 19, width = W }))
         return UI.page(UI.vgroup(items), UI.buttonRow({
             { "Moties ophalen", function()
+                require("ks_system").say("Moties worden opgehaald", 6)
                 require("ks_net").online(function()
                     local ok = pcall(J.fill)
-                    s.cur = J.next(); s.msg = (ok and s.cur) and nil or "Ophalen lukte niet."
+                    s.cur = J.next()
+                    if not (ok and s.cur) then require("ks_system").say(ok and "Geen nieuwe moties" or "Ophalen lukte niet") end
                     app:refresh()
                 end)
             end },

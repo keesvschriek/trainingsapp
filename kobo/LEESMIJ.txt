@@ -45,6 +45,11 @@ app opent komt er een kopie in .adds/koreader/settings/keesstudy-backup (de
 laatste 7 dagen). Terugzetten kan in Instellingen, Back-ups.
 Nieuwe quizvragen kun je ook ophalen in de app zelf (Quiz, Nieuwe vragen ophalen).
 
+Loopt hij vast
+Houd de aan-knop ongeveer 10 seconden ingedrukt tot hij uit gaat en zet hem weer aan. Je voortgang is veilig.
+Kijk daarna in de app bij Instellingen, Storingen. Daar staat wat hij als laatste deed. Met Naar Notities
+komt dat ook in de app op je telefoon, om door te sturen.
+
 Verwijderen
 Verwijder op de Kobo:
 - .adds/keesstudy

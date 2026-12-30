@@ -126,6 +126,7 @@ local function ensureToken()
     if token and os.time() < (tokenUntil or 0) then return token, c end
     local j, err = auth("refresh_token", { refresh_token = c.refresh }, c)
     if not j then return nil, "Opnieuw koppelen nodig (" .. tostring(err) .. ")." end
+    if cfg() ~= c then return nil, "De koppeling is net veranderd. Probeer het nog eens." end
     -- de sleutel om ingelogd te blijven verandert elke keer: meteen bewaren
     c.refresh = j.refresh_token or c.refresh
     if type(j.user) == "table" and j.user.id then c.uid = j.user.id end
@@ -165,7 +166,7 @@ function S.syncNow()
         local row = tbl and S.get(tbl, id)
         if row then
             table.insert(batch, { user_id = c.uid, tbl = tbl, id = id, data = row, updated_at = row.updatedAt, deleted = row.deleted == true })
-            table.insert(keys, k)
+            table.insert(keys, { k = k, tbl = tbl, id = id, at = row.updatedAt })
         else
             d.dirty[k] = nil
         end
@@ -176,7 +177,11 @@ function S.syncNow()
         hp.Prefer = "resolution=merge-duplicates,return=minimal"
         local ok, err = Net.request("POST", c.url .. "/rest/v1/records?on_conflict=user_id,tbl,id", hp, json(batch))
         if not ok then return false, "Versturen mislukt: " .. tostring(err) end
-        for _, k in ipairs(keys) do d.dirty[k] = nil end
+        -- het scherm werkt door tijdens het versturen: wat je intussen weer veranderde blijft klaarstaan
+        for _, x in ipairs(keys) do
+            local r = (d.rows[x.tbl] or {})[x.id]
+            if not r or r.updatedAt == x.at then d.dirty[x.k] = nil end
+        end
     end
     return true, #batch
     end

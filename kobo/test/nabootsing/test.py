@@ -13,7 +13,8 @@ function setHour(h) local x=RD("*t"); local shift=(h-x.hour)*3600
   os.time=function(a) if a then return RT(a) end return RT()+shift end
   os.date=function(f,t) return RD(f,t or os.time()) end end
 setHour(15)
-local N=require("ks_net"); N.online=function(f,o) if o and o.onFail then o.onFail("Geen wifi (test).") end end; N.get=function() return false,"Geen verbinding" end; N.isOn=function() return false end''')
+local N=require("ks_net"); N.online=function(f,o) if o and o.onFail then o.onFail("Geen wifi (test).") end end; N.get=function() return false,"Geen verbinding" end; N.isOn=function() return false end
+N.compute=function(work,cb) cb(work()) end; N.side=function() end''')
 app()
 SYS = {'Licht', 'Verversen', '‹ Terug', 'Home'}
 def lab(): return [x for x in labels() if x not in SYS]

@@ -33,7 +33,7 @@ function Store.open()
                 local src = DataStorage:getSettingsDir() .. "/keesstudy-backup/" .. d .. ".lua"
                 local ok, data = pcall(dofile, src)
                 if ok and type(data) == "table" and next(data) then
-                    require("logger").warn("Kees Personal: opslag was onleesbaar, back-up teruggezet van", d)
+                    require("ks_log").add("opslag was onleesbaar, back-up teruggezet van " .. d)
                     settings.data = data
                     Store.restored = d
                     settings:flush()

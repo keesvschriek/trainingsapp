@@ -9,6 +9,7 @@ local Geom = require("ui/geometry")
 local UIManager = require("ui/uimanager")
 local UI = require("ks_ui")
 local Store = require("ks_store")
+local Log = require("ks_log")
 
 local Sys = {}
 
@@ -117,11 +118,21 @@ function Sys.reading()
     return R and R.instance ~= nil
 end
 
+--- Een ophaaltaak mag de slaapstand hooguit vijf minuten uitstellen.
+local function timeToSleep()
+    local mins = Sys.sleepMinutes()
+    if mins <= 0 or state.suspended then return false end
+    local quiet = os.time() - state.lastAction
+    if require("ks_net").active() and quiet < mins * 60 + 300 then return false end
+    return quiet >= mins * 60
+end
+
 local function tickInner()
+    -- in slaap maar toch aan het draaien (de Elipsa slaapt niet echt zolang hij aan de lader zit): niets doen
+    if state.suspended then return end
     if Sys.reading() then
         -- in de lezer telt elke tik (zie inputHook); wel in slaap na de ingestelde tijd
-        local mins = Sys.sleepMinutes()
-        if mins > 0 and not state.suspended and os.time() - state.lastAction >= mins * 60 then
+        if timeToSleep() then
             Store.flush()
             UIManager:suspend()
         end
@@ -131,11 +142,10 @@ local function tickInner()
     Sys.account()
     pcall(function() require("ks_light").applyPhase() end)
     local app = Sys.app
-    local mins = Sys.sleepMinutes()
-    if mins > 0 and not state.suspended and os.time() - state.lastAction >= mins * 60 then
+    if timeToSleep() then
         Store.flush()
         UIManager:suspend()
-    elseif app and not state.suspended then
+    elseif app then
         -- alleen de statusbalk verversen: geen knipperen, de rest van het scherm blijft staan
         Sys.refreshBar()
     end
@@ -144,21 +154,32 @@ end
 -- Elke minuut, net na de minuutwissel. Een fout hierin mag de klok (en het slapen) nooit stilzetten.
 local function tick()
     local ok, err = pcall(tickInner)
-    if not ok then require("logger").warn("Kees Personal fout in klok:", err) end
+    if not ok then Log.fail("klok", err) end
     UIManager:scheduleIn(61 - os.date("*t").sec, tick)
 end
 
 function Sys.onSuspend()
     Sys.account()
+    if state.suspended then return end -- tweede melding van dezelfde slaap
     state.suspended = true
-    pcall(function() require("ks_sleep").show() end)
+    -- het slaapscherm staat er al en alles wat nog liep is gestopt (zie ks_sleep)
+    Sys.busy = nil
     Store.flush()
+    local cap, charging = Sys.battery()
+    Log.add("slaapt, batterij " .. tostring(cap or "?") .. "%" .. (charging and " aan de lader" or ""))
+end
+
+--- Korte melding in de statusbalk.
+function Sys.say(msg, sec)
+    Sys.note, Sys.noteUntil = msg, os.time() + (sec or 8)
+    Sys.refreshBar()
+    UIManager:scheduleIn((sec or 8) + 1, function() Sys.refreshBar() end)
 end
 
 --- Tik op het pijltje rechtsboven: telefoon, rooster en agenda bijwerken (en het scherm schoon).
 function Sys.quickSync(app)
     local Sync, Ro, Ag = require("ks_sync"), require("ks_rooster"), require("ks_agenda")
-    if Sys.busy then return end
+    if Sys.busy then return app:cleanScreen() end -- er loopt al iets; dan alleen het scherm schoon
     if not Sync.connected() and not Ro.connected() and not Ag.connected() then
         Sys.note, Sys.noteUntil = "Nog niets gekoppeld: zie Instellingen", os.time() + 6
         app:cleanScreen()
@@ -166,13 +187,11 @@ function Sys.quickSync(app)
     end
     Sys.busy = "bijwerken"
     app:render("ui")
+    app:cleanScreen() -- de flits meteen, niet pas als alles binnen is
     local function finish(note)
         Sys.busy = nil
-        Sys.note, Sys.noteUntil = note, os.time() + 8
-        app:render("page")
-        app:cleanScreen()
-        -- melding na een tijdje weer weg
-        UIManager:scheduleIn(9, function() if Sys.app and not Sys.reading() then Sys.app:render("ui") end end)
+        app:refresh() -- doet niets als je intussen ergens anders bent
+        Sys.say(note)
     end
     require("ks_net").online(function()
         local bad = {}
@@ -180,7 +199,7 @@ function Sys.quickSync(app)
             local called, ok, err = pcall(fn)
             if not called or not ok then
                 bad[#bad + 1] = name
-                require("logger").warn("Kees Personal bijwerken:", name, tostring(called and err or ok))
+                Log.add("bijwerken " .. name .. " mislukt: " .. tostring(called and err or ok))
             end
         end
         local n = 0
@@ -210,7 +229,11 @@ end
 
 local function autoRound()
     local ok, due = pcall(function() return require("ks_news").due() end)
-    if not ok or not due or Sys.busy or require("ks_net").busy() then return end
+    if not ok or not due or state.suspended or os.time() < (state.retryAt or 0) then return end
+    if Sys.busy or require("ks_net").busy() then
+        UIManager:scheduleIn(20, Sys.autoRound)
+        return
+    end
     -- niet midden in iets: wacht tot je even niets aanraakt (en niet in een boek leest)
     if not os.getenv("KS_TEST") and (Sys.idleFor() < 8 or Sys.reading()) then
         UIManager:scheduleIn(5, Sys.autoRound)
@@ -218,8 +241,10 @@ local function autoRound()
     end
     Sys.busy = "nieuws ophalen"
     Sys.refreshBar()
-    require("ks_news").refresh(function()
+    require("ks_news").refresh(function(okN)
         Sys.busy = nil
+        -- geen wifi in de buurt? Dan niet bij elke keer wakker worden opnieuw proberen, dat kost batterij
+        if not okN and not require("ks_sleep").asleep then state.retryAt = os.time() + 1800 end
         Sys.afterFetch()
     end, true)
 end
@@ -229,7 +254,7 @@ function Sys.autoRound()
     local ok, err = pcall(autoRound)
     if not ok then
         Sys.busy = nil
-        require("logger").warn("Kees Personal fout in ronde:", err)
+        Log.fail("ronde", err)
     end
 end
 
@@ -237,7 +262,7 @@ function Sys.onResume()
     local now = os.time()
     state.suspended = false
     state.lastTick, state.lastAction, state.lastInput = now, now, now
-    pcall(function() require("ks_sleep").hide() end)
+    Log.add("wakker")
     pcall(function() require("ks_light").applyPhase() end)
     if Sys.app and not Sys.reading() then Sys.app:render("ui") end
     UIManager:scheduleIn(3, Sys.autoRound)
@@ -263,8 +288,11 @@ function Sys.start(app)
     pcall(function() require("ks_light").applyPhase() end)
 end
 
+--- Alles stil: klok, ophalen en wifi-script. Voor teruggaan naar de Kobo, herstarten en afsluiten.
 function Sys.stop()
     UIManager:unschedule(tick)
+    UIManager:unschedule(Sys.autoRound)
+    pcall(function() require("ks_net").stop() end)
     Sys.account()
 end
 
@@ -348,8 +376,26 @@ function Sys.settingsPage(app)
         local l = require("ks_backup").last()
         table.insert(items, UI.row("Bijwerken en back-ups", "Versie " .. require("ks_update").localVersion() .. (l and (" · cloud " .. os.date("%d-%m", l.at)) or ""), "›", function() app:go(require("ks_main").updatePage) end, W, "download"))
     end
+    table.insert(items, UI.row("Storingen", "Wat de app deed als hij vastliep", "›", function() app.logMsg = nil; app:go(Sys.logPage) end, W, "flag"))
     UI.rowPad = nil
     return UI.page(UI.vgroup(items))
+end
+
+--- Storingen: de laatste regels uit het logboek. Naar je telefoon via Notities, om door te sturen.
+function Sys.logPage(app)
+    local W = UI.INNER()
+    local items = { UI.header("Storingen", function() app:back() end, "Wat de app deed, het laatste bovenaan") }
+    local lines = Log.tail(22)
+    local text = {}
+    for _, l in ipairs(lines) do text[#text + 1] = #l > 150 and (l:sub(1, 147):gsub("[\128-\255]*$", "") .. "...") or l end
+    table.insert(items, UI.text(#text > 0 and table.concat(text, "\n") or "Nog niets.", { size = 15, width = W, line_height = 0.5, height = math.floor(UI.H() * 0.62) }))
+    table.insert(items, UI.vspace(14))
+    table.insert(items, UI.text(app.logMsg or "Loopt hij vast? Zet dit bij Notities. Dan staat het ook in de app K en kun je het doorsturen.", { size = 17, color = UI.INK2, width = W }))
+    return UI.page(UI.vgroup(items), UI.button("Naar Notities", function()
+        require("ks_notes").add("Logboek Kobo " .. os.date("%d-%m %H:%M") .. "\n" .. Log.text(60), "Overig")
+        app.logMsg = "Staat bij Notities, map Overig."
+        app:refresh()
+    end, { width = W, primary = true }))
 end
 
 function Sys.sportPage(app)

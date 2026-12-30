@@ -2,6 +2,15 @@
 
 Bovenaan staat steeds de nieuwste versie. De punten onder de eerste kop zie je in de app bij Bijwerken via wifi.
 
+## Stabieler
+- Opgelost: na het slapen werd de Kobo in deze app niet goed wakker. Scherm, aan-knop en hoes deden dan niets meer en alleen hard uitzetten hielp
+- Ophalen houdt het scherm niet meer vast. Nieuws, agenda, brieven en bijwerken lopen naast het scherm; je kunt gewoon doortikken
+- Terug naar de gewone Kobo stopt eerst alles wat nog loopt en zegt wat er gebeurt. Een fout bij het afsluiten start de app niet meer opnieuw
+- Wifi gaat op de achtergrond aan, en gaat ook weer uit als verbinden niet lukt
+- De schaakcomputer rekent naast het scherm
+- Gaat er iets mis, dan gaat de app verder. Start hij na een update niet, dan zet hij zelf de vorige versie terug
+- Nieuw bij Instellingen: Storingen. Daar staat wat de app deed voor hij vastliep, om door te sturen
+
 ## Eén geheel
 - Avondstand: vanaf 21:00 alleen de dagtekst, lezen en dag afsluiten. Uur kiezen of uitzetten bij Instellingen
 - Leren: leerlijnen, leerkaarten en quiz zijn één geworden. Je voortgang is meeverhuisd. Wat je fout hebt in de snelle quiz, komt morgen vanzelf terug

@@ -7,6 +7,8 @@ local InputContainer = require("ui/widget/container/inputcontainer")
 local UIManager = require("ui/uimanager")
 local UI = require("ks_ui")
 local Store = require("ks_store")
+local Log = require("ks_log")
+local Net = require("ks_net")
 
 local M = {}
 
@@ -18,9 +20,29 @@ function App:handleEvent(ev)
 end
 
 --- Bij elk tekenen opnieuw bijhouden welke tikvlakken er staan (anders groeit de lijst elke minuut met de klok).
+--- Een fout tijdens het tekenen mag de app nooit afsluiten: dan komt er een simpel foutscherm.
 function App:paintTo(bb, x, y)
     UI.painted = {}
-    InputContainer.paintTo(self, bb, x, y)
+    local ok, err = xpcall(function() InputContainer.paintTo(self, bb, x, y) end, debug.traceback)
+    if ok then return end
+    Log.fail("tekenen", err)
+    if self.broken then return end -- ook het foutscherm lukt niet: laten staan wat er staat
+    self.broken = true
+    self[1] = M.errorPage(self, tostring(err))
+    pcall(InputContainer.paintTo, self, bb, x, y)
+end
+
+-- Een taak die iets ophaalt loopt door terwijl jij verder tikt. Is hij klaar, dan mag hij alleen het
+-- scherm veranderen waar hij vandaan komt; anders zou je ineens ergens anders staan.
+function App:where() return { self.stack[#self.stack], #self.stack } end
+function App:mayMove()
+    local job = Net.job()
+    if not job or not job.here then return true end
+    return job.here[1] == self.stack[#self.stack] and job.here[2] == #self.stack
+end
+function App:moved()
+    local job = Net.job()
+    if job and job.here then job.here = self:where() end
 end
 
 function App:onSuspend() pcall(function() require("ks_system").onSuspend() end) end
@@ -58,17 +80,23 @@ end
 
 --- Ga naar een nieuw scherm. builder(app) geeft een widget terug en mag later opnieuw worden aangeroepen.
 function App:go(builder)
+    if not self:mayMove() then return end
     table.insert(self.stack, builder)
+    self:moved()
     self:render("page")
 end
 
 function App:replace(builder)
+    if not self:mayMove() then return end
     self.stack[#self.stack] = builder
+    self:moved()
     self:render("page")
 end
 
 function App:back()
+    if not self:mayMove() then return end
     if #self.stack > 1 then table.remove(self.stack) end
+    self:moved()
     self:render("page")
 end
 
@@ -111,25 +139,30 @@ function App:rebuild()
     UI.scale = base
     UI.compact = false
     if not ok then
-        local err = tostring(w)
-        require("logger").warn("Kees Personal fout:", err)
-        local onHome = #self.stack <= 1
-        w = UI.page(UI.vgroup({
-            UI.header("Er ging iets mis", (not onHome) and function() self:back() end or nil),
-            UI.text(err, { width = UI.INNER(), size = 16 }),
-            UI.vspace(20),
-            UI.text("Je voortgang is veilig. Kijk of er een nieuwe versie is, die lost dit vaak op.", { width = UI.INNER(), size = 18 }),
-        }), UI.buttonRow({
-            { "Bijwerken", function() self:go(M.updatePage) end, primary = true },
-            { "Instellingen", function() self:go(require("ks_system").settingsPage) end },
-            { "Afsluiten", function() self:quit() end },
-        }))
+        Log.fail("scherm", w)
+        w = M.errorPage(self, tostring(w))
     end
+    self.broken = nil
     self[1] = w
+end
+
+function M.errorPage(app, err)
+    local onHome = #app.stack <= 1
+    return UI.page(UI.vgroup({
+        UI.header("Er ging iets mis", (not onHome) and function() app:back() end or nil),
+        UI.text(err:sub(1, 600), { width = UI.INNER(), size = 16 }),
+        UI.vspace(20),
+        UI.text("Je voortgang is veilig. Kijk of er een nieuwe versie is, die lost dit vaak op.", { width = UI.INNER(), size = 18 }),
+    }), UI.buttonRow({
+        { "Bijwerken", function() app:go(M.updatePage) end, primary = true },
+        { "Instellingen", function() app:go(require("ks_system").settingsPage) end },
+        { "Afsluiten", function() app:quit() end },
+    }))
 end
 
 --- Teken het huidige scherm opnieuw (na een tik). mode "page" = nieuw scherm.
 function App:render(mode)
+    if require("ks_sleep").asleep then return end -- het slaapscherm staat ervoor; bij wakker worden wordt alles getekend
     -- KOReader zet de teller voor flitsende verversingen terug bij licht/donker
     -- wisselen (ToggleNightMode). Daarom hier elke keer weer uit.
     UIManager.FULL_REFRESH_COUNT = 0
@@ -151,30 +184,37 @@ function App:render(mode)
     UIManager:setDirty(self, "partial")
 end
 
-function App:refresh() self:render("ui") end
+function App:refresh() if self:mayMove() then self:render("ui") end end
 
 --- Eén keer volledig verversen (met flits) om restjes van eerdere schermen weg te halen.
 function App:cleanScreen() UIManager:setDirty(self, "full") end
 
---- Herstarten, bijvoorbeeld na een update. KOReader start dan opnieuw en daarmee deze app.
-function App:restart()
+-- Weggaan. Eerst een scherm dat zegt wat er gebeurt: de Kobo moet zijn eigen programma opnieuw starten en
+-- dat duurt even. Zonder die melding lijkt het of hij vastzit. Daarna stopt alles wat nog loopt meteen.
+local function leave(self, code, title, sub)
+    if self.leaving then return end
+    self.leaving = true
+    Log.add(title)
+    pcall(function()
+        local M_ = UI.MARGIN()
+        self[1] = require("ui/widget/container/framecontainer"):new{ bordersize = 0, background = UI.WHITE, padding = M_, padding_top = UI.px(140), margin = 0, width = UI.W(), height = UI.H(),
+            UI.vgroup({ UI.text(title, { font = "display", size = 34, width = UI.INNER() }), UI.vspace(10), UI.text(sub, { size = 20, color = UI.INK2, width = UI.INNER() }) }) }
+        UIManager:setDirty(self, "full")
+        UIManager:forceRePaint()
+    end)
     pcall(function() require("ks_system").stop() end)
-    Store.flush()
-    UIManager:quit(85)
+    pcall(Store.flush)
+    UIManager:quit(code)
 end
 
-function App:quit()
-    pcall(function() require("ks_system").stop() end)
-    Store.flush()
-    UIManager:close(self, "full")
-end
+--- Herstarten, bijvoorbeeld na een update. KOReader start dan opnieuw en daarmee deze app.
+function App:restart() leave(self, 85, "Opnieuw starten", "Een paar tellen geduld.") end
 
 --- Naar de gewone Kobo (bibliotheek en winkel). KOReader sluit af; de Kobo gaat verder waar hij was.
 function App:toKobo()
-    pcall(function() require("ks_system").stop() end)
-    Store.flush()
-    UIManager:quit(0)
+    leave(self, 0, "Terug naar je boeken", "De Kobo start zijn eigen scherm weer op. Dat kan een halve minuut duren. Je hoeft niets te doen.")
 end
+App.quit = App.toKobo
 
 -- Beginscherm ------------------------------------------------------------------
 
@@ -190,7 +230,7 @@ end
 local function safe(fn, fallback)
     local r = { pcall(fn) }
     if r[1] then return unpack(r, 2, 4) end
-    require("logger").warn("Kees Personal:", r[2])
+    Log.fail("onderdeel", r[2])
     return fallback, nil
 end
 
@@ -518,6 +558,7 @@ function M.updatePage(app)
 
     table.insert(items, UI.text("De app", { font = "serif", size = 24 }))
     table.insert(items, UI.vspace(8))
+    S.done = S.done or U.applied -- bijgewerkt maar nog niet herstart
     if S.info and #S.info.files > 0 and not S.done then
         table.insert(items, UI.text(("Er is een nieuwe versie: %d bestand%s, %d kB."):format(#S.info.files, #S.info.files == 1 and "" or "en", math.ceil(S.info.bytes / 1024)), { size = 19, width = UI.INNER() }))
         if S.info.changes and #S.info.changes > 0 then
@@ -588,10 +629,14 @@ function M.run(dir)
     -- Geen automatische flitsende verversing na een aantal schermen
     UIManager.FULL_REFRESH_COUNT = 0
     M.dir = dir
+    M.lastCrash = Log.begin(require("ks_update").localVersion())
     pcall(Store.backup)
+    pcall(M.fixStart, dir)
+    require("ks_sleep").install()
     local Sys = require("ks_system")
     Sys.applyFont()
     local app = App:new{}
+    Net.where = function() return app:where() end
     app.stack = { homePage }
     app[1] = homePage(app)
     UI.onRefresh = function() require("ks_system").quickSync(app) end
@@ -605,9 +650,54 @@ function M.run(dir)
     UI.onLight = function() require("ks_light").showPanel(app) end
     UIManager:show(app, "full")
     M.app = app
+    -- laatste regel 'slaapt' kan ook een lege accu zijn: dan geen melding (het staat wel in Storingen)
+    if M.lastCrash and not M.lastCrash:find("slaapt", 1, true) then
+        UIManager:scheduleIn(2, function() Sys.say("Vorige keer niet goed afgesloten: zie Instellingen, Storingen", 20) end)
+    end
     Sys.start(app)
     return app
 end
+
+--- Na een onverwachte fout (zie 2-kees-study.lua): terug naar het beginscherm en verder.
+function M.recover()
+    local app = M.app
+    if not app then return end
+    Net.stop()
+    require("ks_system").busy = nil
+    if app.leaving then return end
+    -- wat er nog bovenop staat (een venster, een boek) kan juist de oorzaak zijn: weg ermee
+    pcall(function()
+        local R = package.loaded["apps/reader/readerui"]
+        if R and R.instance then R.instance:onClose() end
+    end)
+    pcall(function()
+        for i = #UIManager._window_stack, 1, -1 do
+            local w = UIManager._window_stack[i].widget
+            if w ~= app then UIManager:close(w) end
+        end
+    end)
+    while #app.stack > 1 do table.remove(app.stack) end
+    require("ks_system").say("Er ging iets mis. Je voortgang is veilig.", 10)
+    app:render("page")
+end
+
+--- Wie via een plaatje in de bibliotheek start (KFMon), had een startbestand waardoor de Kobo bij het
+--- afsluiten helemaal opnieuw opstartte. Dat bestand hoort niet bij de updates; daarom hier één keer aanpassen.
+local function fixStart(dir)
+    local path = dir:gsub("/app/?$", "") .. "/start.sh"
+    local f = io.open(path, "rb")
+    if not f then return end
+    local s = f:read("*a")
+    f:close()
+    local new, n = s:gsub("\nexec (/mnt/onboard/%.adds/koreader/koreader%.sh)%s*$", "\nexec /bin/sh -c '%1; exit $?'\n")
+    if n == 0 then return end
+    local o = io.open(path .. ".tmp", "wb")
+    if not o then return end
+    o:write(new)
+    o:close()
+    if os.rename(path .. ".tmp", path) then Log.add("startbestand aangepast: geen volledige herstart meer bij afsluiten") end
+end
+M.fixStart = fixStart
 
 M.App = App
 return M

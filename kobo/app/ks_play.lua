@@ -57,6 +57,8 @@ local function newGame(level, color)
     return g
 end
 
+local thinking -- de partij waarin de computer nu nadenkt
+
 --- Het speelscherm.
 function M.game(app)
     local g = Store.get("play.game")
@@ -77,13 +79,23 @@ function M.game(app)
         save(g)
     end
 
+    -- De computer rekent naast het scherm: op niveau Sterker duurt dat een paar tellen, en intussen
+    -- kun je gewoon verder tikken of weggaan.
     local function computerMove()
-        S.thinking = true
+        thinking = g
         app:refresh()
-        UIManager:scheduleIn(0.15, function()
-            local cur = C.fromFEN(g.history[#g.history])
+        local at = #g.history
+        local cur = C.fromFEN(g.history[at])
+        local seed = math.random(1, 2 ^ 30) -- anders maakt elke kopie dezelfde 'toevallige' keuzes
+        require("ks_net").compute(function()
+            math.randomseed(seed)
             local m = AI.choose(cur, g.level)
-            S.thinking = false
+            return m and table.concat({ m.from, m.to, m.promo or "" }, ",") or ""
+        end, function(res)
+            thinking = nil
+            if Store.get("play.game") ~= g or #g.history ~= at or g.over then return end
+            local from, to, promo = (res or ""):match("^(%d+),(%d+),(%a*)$")
+            local m = from and C.find(cur, tonumber(from), tonumber(to), promo ~= "" and promo or nil)
             if m then
                 local n = C.make(cur, m)
                 table.insert(g.history, C.toFEN(n))
@@ -91,11 +103,11 @@ function M.game(app)
                 finishIfOver(n)
             end
             app:refresh()
-        end)
+        end, { name = "schaakcomputer", onFail = function() thinking = nil end })
     end
 
     local function onTap(sq)
-        if not myTurn or S.thinking then return end
+        if not myTurn or (thinking == g) then return end
         local b = s.board
         if S.selected then
             local m = C.find(s, S.selected, sq)
@@ -119,15 +131,15 @@ function M.game(app)
         app:refresh()
     end
 
-    -- computer begint als jij zwart speelt
-    if not g.over and s.turn ~= g.color and not S.thinking then
-        S.thinking = true
-        UIManager:scheduleIn(0.3, function() S.thinking = false; computerMove() end)
+    -- computer begint als jij zwart speelt (of ging net slapen terwijl hij nadacht)
+    if not g.over and s.turn ~= g.color and thinking ~= g then
+        thinking = g
+        UIManager:scheduleIn(0.3, computerMove)
     end
 
     local status
     if g.over then status = g.result
-    elseif S.thinking or s.turn ~= g.color then status = "De computer denkt na..."
+    elseif (thinking == g) or s.turn ~= g.color then status = "De computer denkt na..."
     elseif C.inCheck(s) then status = "Schaak! Jij bent aan zet."
     else status = "Jij bent aan zet." end
     if S.tip and not g.over then status = status .. " " .. S.tip end
@@ -143,7 +155,7 @@ function M.game(app)
     if not g.over then
         table.insert(row, { "Zet terug", function()
             -- terug naar de laatste keer dat jij aan zet was
-            if #g.history <= 1 or S.thinking then return end
+            if #g.history <= 1 or (thinking == g) then return end
             repeat table.remove(g.history) until #g.history <= 1 or C.fromFEN(g.history[#g.history]).turn == g.color
             g.last, S.selected, S.dots, S.tip, S.tipMove = nil, nil, nil, nil, nil
             save(g)

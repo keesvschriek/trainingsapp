@@ -127,13 +127,21 @@ end
 --- Eerst gaat er een kopie van de huidige bestanden naar .backup, zodat je terug kunt.
 --- progress(i, n) wordt aangeroepen tussen de bestanden, zodat het scherm kan bijwerken.
 --- Je voortgang (in de instellingenmap van KOReader) wordt nooit aangeraakt.
-function U.apply(info, callback, progress)
-    local UIManager = require("ui/uimanager")
+function U.apply(info, done, progress)
+    if U.busy then return done(false, "er loopt al een update.") end
+    U.busy = true
+    local function callback(ok, res)
+        U.busy = false
+        if ok then
+            U.applied = true
+            require("ks_log").add("bijgewerkt naar " .. tostring(info.version))
+        end
+        done(ok, res)
+    end
     Net.online(function()
         local tmp = appDir() .. "/.update"
         rmTree(tmp)
         local staged = {}
-        local i = 0
         local function finish()
             -- 1. kopie van wat er nu staat
             rmTree(backupDir())
@@ -152,8 +160,8 @@ function U.apply(info, callback, progress)
             -- 2. nieuwe bestanden op hun plek; gaat er iets mis, dan alles terug
             for _, st in ipairs(staged) do
                 mkdirs(st.to)
-                os.remove(st.to)
-                if not os.rename(st.from, st.to) then
+                -- in één keer over de oude heen; alleen als dat niet mag eerst de oude weg
+                if not os.rename(st.from, st.to) and not (os.remove(st.to) and os.rename(st.from, st.to)) then
                     U.rollback()
                     rmTree(tmp)
                     return callback(false, "Kan " .. st.p .. " niet vervangen. De vorige versie is teruggezet.")
@@ -161,12 +169,10 @@ function U.apply(info, callback, progress)
             end
             rmTree(tmp)
             writeAll(appDir() .. "/version.txt", (info.version or "") .. "\n")
+            pcall(os.execute, "sync") -- meteen echt op de Kobo, niet pas straks
             callback(true, #staged)
         end
-        local function step()
-            i = i + 1
-            local f = info.files[i]
-            if not f then return finish() end
+        for i, f in ipairs(info.files) do
             if progress then progress(i, #info.files) end
             local ok, body = Net.get(U.BASE .. "files/" .. f.p .. "?v=" .. f.md5)
             if not ok then rmTree(tmp); return callback(false, f.p .. ": " .. body) end
@@ -174,10 +180,8 @@ function U.apply(info, callback, progress)
             if not writeAll(file, body) then rmTree(tmp); return callback(false, "Kan " .. f.p .. " niet opslaan.") end
             if md5.sumFile(file) ~= f.md5 then rmTree(tmp); return callback(false, f.p .. " is niet goed binnengekomen. Probeer het opnieuw.") end
             staged[#staged + 1] = { p = f.p, from = file, to = target(f.p) }
-            Net.touch()
-            UIManager:scheduleIn(0.05, step)
         end
-        step()
+        finish()
     end, { onFail = function(msg) callback(false, msg) end })
 end
 

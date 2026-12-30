@@ -6,6 +6,8 @@ rustig zwart-wit ontwerp met grote tikvlakken, alleen gedeeltelijke verversing, 
 en alleen echte testresultaten melden.
 
 ## Architectuur
+- Slapen en netwerk: `kobo/test/nabootsing/motor.py` test wakker worden, ophalen naast het scherm en afsluiten. KOReaders eigen slaapscherm werkt niet zonder open boek (sinds 2026.03), daarom regelt `ks_sleep.lua` dat zelf. Verzoeken lopen in een subproces (`ks_net.lua`); in de hoofddraad nooit wachten.
+- Storingen: `settings/keesstudy-logboek.txt`, te zien bij Instellingen, Storingen.
 - Testen: `kobo/test/nabootsing/test.py` opent elk scherm in een nagebootste Kobo en draait bij elke publicatie. Gaat er iets mis, dan gaat er niets online.
 - Motor: KOReader (Lua), gestart via NickelMenu met KEES_STUDY=1; de patch `2-kees-study.lua` neemt het scherm over.
 - Eén module per onderdeel in `kobo/app/ks_*.lua`. Het beginscherm laadt onderdelen via `pcall`.

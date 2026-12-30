@@ -194,7 +194,7 @@ function UI.run(fn, ...)
     if not fn then return end
     local ok, err = xpcall(fn, debug.traceback, ...)
     if not ok then
-        require("logger").warn("Kees Personal fout:", err)
+        require("ks_log").fail("knop", err)
         if UI.onError then pcall(UI.onError, err) end
     end
 end

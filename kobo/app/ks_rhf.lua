@@ -254,7 +254,8 @@ function H.open(app, it)
     require("ks_net").online(function()
         local ok, err = H.fetchLetter(it)
         if not ok then return fail(err) end
-        openDoc(app, it)
+        app.rhfMsg = nil
+        if app:mayMove() then openDoc(app, it) end -- intussen ergens anders? Dan staat hij gewoon klaar
     end, { onFail = fail })
 end
 

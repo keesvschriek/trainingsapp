@@ -36,6 +36,7 @@ jobs:
         run: |
           pip install --quiet --break-system-packages "lupa>=2.4,<3" "pillow>=11"
           python3 kobo/test/nabootsing/test.py
+          python3 kobo/test/nabootsing/motor.py
       - name: Kobo-app voor bijwerken via wifi
         run: |
           KOBO_VERSION="$(date -u +%Y-%m-%d)-$(git rev-parse --short HEAD)" node scripts/kobo-pages.mjs dist/kobo

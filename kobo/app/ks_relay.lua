@@ -76,8 +76,8 @@ function R.start(opts)
     local code = randomCode()
     local sess = { code = code, topic = R.topic(code), opts = opts, since = os.time() - 5, ends = os.time() + R.MINUTES * 60 }
     R.sess = sess
-    local function poll()
-        if R.sess ~= sess or sess.result or sess.fail then return end
+    local poll
+    local function ask()
         if os.time() > sess.ends then
             sess.fail = "De tijd is om. Start opnieuw als je nog iets wilt sturen."
             if sess.onChange then sess.onChange() end
@@ -85,6 +85,7 @@ function R.start(opts)
         end
         pcall(function() require("ks_net").touch() end)
         local ok, body = require("ks_net").get(R.NTFY .. sess.topic .. "/json?poll=1&since=" .. sess.since)
+        if R.sess ~= sess then return end -- intussen gestopt
         if ok and type(body) == "string" then
             for line in body:gmatch("[^\n]+") do
                 local good, m = pcall(require("ks_json").decode, line)
@@ -105,6 +106,15 @@ function R.start(opts)
             end
         end
         UIManager:scheduleIn(3, poll)
+    end
+    -- naast het gewone ophalen, zodat Stoppen altijd meteen werkt
+    poll = function()
+        if R.sess ~= sess or sess.result or sess.fail then return end
+        require("ks_net").side(ask, { name = "koppelen", onFail = function(m)
+            if R.sess ~= sess then return end
+            sess.fail = m
+            if sess.onChange then sess.onChange() end
+        end })
     end
     UIManager:scheduleIn(1, poll)
     return sess
@@ -183,6 +193,7 @@ end
 --- Kort: wifi aan, starten en het scherm tonen.
 function R.open(app, opts, onError)
     require("ks_net").online(function()
+        if not app:mayMove() then return end
         R.start(opts)
         app:go(R.screen)
     end, { onFail = function(msg) onError(msg) end })
