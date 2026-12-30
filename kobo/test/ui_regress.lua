@@ -77,6 +77,7 @@ home()
 
 press("Lezen"); shot("lezen")
 press("Fragment van de dag"); back(); press("Te lezen"); back(); press("Op deze dag"); back(); press("Radionieuws van deze dag"); back()
+press("The Red Hand Files"); shot("rhf"); back()
 home()
 
 press("Instellingen"); shot("instellingen")

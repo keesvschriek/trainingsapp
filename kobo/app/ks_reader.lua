@@ -148,7 +148,7 @@ function RD.page(app)
         app:refresh()
     end
     -- uitgelezen: jaartallen worden invulkaarten in de leerlijn "Uit je leeswerk"
-    if p == #pages and #pages > 0 then
+    if p == #pages and #pages > 0 and not doc.nocards then
         local ok, n = pcall(function() return require("ks_leer").fromDoc(doc) end)
         if ok and n and n > 0 then
             local Sys = require("ks_system")

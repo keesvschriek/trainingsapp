@@ -2,6 +2,11 @@
 
 Bovenaan staat steeds de nieuwste versie. De punten onder de eerste kop zie je in de app bij Bijwerken via wifi.
 
+## The Red Hand Files
+- De brieven van Nick Cave, onder Lezen: alles, of alleen Muziek, Geloof of Filosofie
+- Bij elke ophaalronde komt er een stuk van de lijst bij; de nieuwste brieven staan klaar om zonder wifi te lezen
+- Tik op een oudere brief en hij wordt opgehaald en bewaard
+
 ## Sneller en zonder haperen
 - Ophalen gaat nu in kleine stappen, alleen als je een paar seconden niets aanraakt. De ochtendronde hield de Kobo eerder tot een halve minuut vast
 - Na afvinken of een notitie wacht de sync tot je klaar bent, in plaats van na elke tik

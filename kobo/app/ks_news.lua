@@ -209,6 +209,17 @@ function N.roundJobs(done, quiet)
     add("rooster", try(function() local R = require("ks_rooster"); if R.due() then R.fetchNow() end end))
     add("telefoon", try(function() local Sync = require("ks_sync"); if Sync.due() then Sync.syncNow() end end))
     add("te lezen", try(function() local RD = require("ks_reading"); if RD.due() then RD.fetchNow() end end))
+    add("red hand files", (function()
+        local step
+        return function()
+            local R = require("ks_rhf")
+            if not step then
+                if not R.due() then return false end
+                step = R.stepper()
+            end
+            return step()
+        end
+    end)())
     add("fragment", try(function() require("ks_fragment").autoFetch() end))
     return jobs
 end
