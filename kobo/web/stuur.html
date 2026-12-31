@@ -17,15 +17,19 @@ button{margin-top:22px;width:100%;font-size:17px;padding:14px;border:0;border-ra
 button:disabled{background:#999}
 .msg{margin-top:16px;font-size:16px}
 .err{color:#a32d2d}
-.ok{color:#1a1a1a;font-weight:600}
+#stap2 p{margin:0 0 12px;color:#1a1a1a}
+#stap2 h2{font-size:18px;font-weight:600;margin:26px 0 8px}
+#stap2 a{display:block;text-align:center;text-decoration:none;font-size:17px;padding:14px;border-radius:10px;background:#1a1a1a;color:#fff;margin:4px 0 14px}
+#x{min-height:90px;font-size:13px;letter-spacing:0;text-transform:none;word-break:break-all}
+#again{background:#fff;color:#1a1a1a;border:1px solid #bbb;margin-top:8px}
 </style>
 </head>
 <body>
 <h1>Naar de Kobo</h1>
-<p>Plak de tekst en tik op Versturen. Hij gaat versleuteld naar je Kobo; alleen de Kobo met deze code kan hem lezen.</p>
+<p>Plak de tekst en tik op Versleutelen. Alleen de Kobo met deze code kan hem lezen.</p>
 <form id="f">
 <label for="c">Code op de Kobo</label>
-<input id="c" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="ABCD 2345">
+<input id="c" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" placeholder="ABCD 2345 EFGH 6789">
 <div id="plain">
 <label for="t">Tekst of link</label>
 <textarea id="t" autocomplete="off" spellcheck="false" placeholder="https://..."></textarea>
@@ -41,10 +45,21 @@ button:disabled{background:#999}
 <input id="p" type="password" autocomplete="current-password" style="letter-spacing:0;text-transform:none">
 <p style="margin-top:10px;font-size:14px">Adres en sleutel staan in de app bij Instellingen, Synchroniseren. Je wachtwoord gaat versleuteld naar de Kobo, die logt ermee in en bewaart het niet.</p>
 </div>
-<button id="b" type="submit">Versturen</button>
+<button id="b" type="submit">Versleutelen en kopiëren</button>
 <div id="m" class="msg" role="status"></div>
 </form>
+<div id="stap2" hidden>
+<h2>Bijna klaar</h2>
+<p id="kop"></p>
+<textarea id="x" readonly hidden></textarea>
+<p>1. Open de doorgeefpagina.<br>2. Plak in het veld helemaal onderaan (Type a message here).<br>3. Tik op het pijltje ernaast.</p>
+<a id="go" target="_blank" rel="noopener noreferrer">Open de doorgeefpagina</a>
+<p>Binnen een paar tellen staat er Gelukt op de Kobo. Inloggen of meldingen toestaan is niet nodig.</p>
+<button id="again" type="button">Opnieuw</button>
+</div>
 <script>
+// Sinds 16 december 2026 weigert ntfy.sh berichten die rechtstreeks vanaf een andere website komen.
+// Via hun eigen pagina mag het wel. Daarom versleutelt deze pagina alleen en plak je het daar zelf.
 const NTFY = "https://ntfy.sh/";
 const enc = new TextEncoder();
 async function sha256(s) { return new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(s))); }
@@ -71,7 +86,7 @@ const K = (id) => document.getElementById(id);
 if (mode === "koppel") {
   K("plain").hidden = true; K("koppel").hidden = false;
   document.querySelector("h1").textContent = "Kobo koppelen";
-  document.querySelector("p").textContent = "Vul de gegevens van je Kees Study-account in en tik op Versturen.";
+  document.querySelector("p").textContent = "Vul de gegevens van je Kees Study-account in en tik op Versleutelen.";
   try { const m = JSON.parse(localStorage.getItem("ks-koppel") || "{}"); K("u").value = m.url || ""; K("k").value = m.key || ""; K("e").value = m.email || ""; } catch {}
 }
 if (fromHash) { const v = clean(fromHash); c.value = v.replace(/(.{4})(?=.)/g, "$1 "); history.replaceState(null, "", location.pathname); }
@@ -87,16 +102,24 @@ document.getElementById("f").addEventListener("submit", async (e) => {
     try { localStorage.setItem("ks-koppel", JSON.stringify({ url, key, email })); } catch {}
     text = JSON.stringify({ t: "koppel", url, key, email, pw });
   } else if (!text) { m.textContent = "Plak eerst de tekst of link."; return; }
-  b.disabled = true; m.className = "msg"; m.textContent = "Bezig met versturen...";
+  m.textContent = "";
   try {
-    const r = await fetch(NTFY + (await topic(code)), { method: "POST", body: await encrypt(code, text) });
-    if (!r.ok) throw new Error("status " + r.status);
-    m.className = "msg ok"; m.textContent = "Verstuurd. Binnen een paar seconden staat het op de Kobo.";
+    const out = await encrypt(code, text);
+    if (out.length > 3900) { m.textContent = "Deze tekst is te lang."; return; }
+    let copied = false;
+    try { await navigator.clipboard.writeText(out); copied = true; } catch {}
+    K("kop").textContent = copied ? "De versleutelde tekst staat op je klembord." : "Houd de tekst hieronder vast en kies Alles selecteren, Kopiëren.";
+    K("x").hidden = copied; K("x").value = out;
+    K("go").href = NTFY + (await topic(code));
     t.value = ""; K("p").value = "";
+    document.getElementById("f").hidden = true; K("stap2").hidden = false;
+    window.scrollTo(0, 0);
   } catch (err) {
-    m.className = "msg err"; m.textContent = "Versturen lukte niet (" + err.message + "). Vaak houdt een adblocker, VPN of privé-DNS op je telefoon ntfy.sh tegen. Zet die even uit en probeer het opnieuw.";
-  } finally { b.disabled = false; }
+    m.textContent = "Dat ging niet goed (" + err.message + ").";
+  }
 });
+K("x").addEventListener("focus", (e) => e.target.select());
+K("again").addEventListener("click", () => { K("stap2").hidden = true; document.getElementById("f").hidden = false; });
 c.addEventListener("input", () => { m.textContent = ""; });
 t.addEventListener("input", () => { m.textContent = ""; });
 </script>

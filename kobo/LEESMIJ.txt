@@ -62,8 +62,9 @@ Zo zet je een link of tekst (bijvoorbeeld je Zermelo-roosterlink) op de Kobo zon
 2. Kobo: Instellingen, Rooster, Vanaf je telefoon. Er verschijnt een QR-code en een code van 16 tekens.
 3. Telefoon: scan de QR-code met de camera en open de pagina "Naar de Kobo". De code staat er al in.
    Geen camera? Ga naar keesvschriek.github.io/trainingsapp/kobo/stuur.html en typ de code over.
-4. Plak de link en tik op Versturen.
-5. Binnen een paar seconden staat er Gelukt op de Kobo. Tik op Klaar, daarna op Nu ophalen.
+4. Plak de link en tik op Versleutelen en kopiëren.
+5. Tik op Open de doorgeefpagina, plak in het veld helemaal onderaan en tik op het pijltje.
+6. Binnen een paar seconden staat er Gelukt op de Kobo. Tik op Klaar, daarna op Nu ophalen.
 De Kobo wacht 10 minuten. De tekst gaat versleuteld via ntfy.sh; alleen de Kobo met deze code kan hem lezen.
 Lukt het niet, dan kan het ook met de kabel: zet de link in rooster-link.txt in de hoofdmap van de Kobo.
 Voor de agenda van FamilyWall heet dat bestand agenda-link.txt. Zo gaat de link nergens via internet langs.
@@ -71,6 +72,7 @@ Voor de agenda van FamilyWall heet dat bestand agenda-link.txt. Zo gaat de link 
 KOBO KOPPELEN AAN DE TELEFOON-APP
 1. Kobo: Instellingen, Telefoon-app, Koppelen. De Kobo toont een code van 16 tekens.
 2. Telefoon: app K, tandwiel rechtsboven, Kobo koppelen. Typ de code en je wachtwoord, tik op Koppel de Kobo.
+   Open daarna de doorgeefpagina, plak in het veld helemaal onderaan en tik op het pijltje.
 3. Op de Kobo staat Gelukt. Training en check-in lopen vanaf nu vanzelf gelijk.
 De Kobo bewaart je wachtwoord niet. Geen app bij de hand: scan de QR-code op de Kobo en vul alles in de browser in.
 

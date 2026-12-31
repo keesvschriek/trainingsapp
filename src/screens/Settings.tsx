@@ -1,4 +1,4 @@
-import { linkKobo, CODE_LEN, cleanCode } from '../kobolink';
+import { prepareKoboLink, CODE_LEN, cleanCode } from '../kobolink';
 import { useEffect, useState } from 'react';
 import { db, getSetting, setSetting, SYNC_TABLES, type Base } from '../db';
 import { getIntervalsSettings, importActivities, IntervalsError, type IntervalsSettings } from '../intervals';
@@ -101,6 +101,7 @@ function SyncSection() {
   const [lastOk, setLastOk] = useState('');
   const [koboCode, setKoboCode] = useState('');
   const [koboPw, setKoboPw] = useState('');
+  const [koboLink, setKoboLink] = useState<{ body: string; page: string; copied: boolean } | null>(null);
 
   async function refresh() {
     const u = await currentUser();
@@ -155,10 +156,17 @@ function SyncSection() {
     setMsg(null);
     try {
       if (!cfg || !user) throw new Error('Log eerst in.');
-      await linkKobo(koboCode, { url: cfg.url, key: cfg.anonKey, email: user, pw: koboPw });
+      const link = await prepareKoboLink(koboCode, { url: cfg.url, key: cfg.anonKey, email: user, pw: koboPw });
+      let copied = false;
+      try {
+        await navigator.clipboard.writeText(link.body);
+        copied = true;
+      } catch {
+        // geen toegang tot het klembord: dan staat de tekst hieronder om zelf te kopiëren
+      }
+      setKoboLink({ ...link, copied });
       setKoboCode('');
       setKoboPw('');
-      setMsg({ text: 'Verstuurd. Over een paar seconden staat er Gelukt op de Kobo.' });
     } catch (e) {
       setMsg({ text: e instanceof Error ? e.message : String(e), err: true });
     } finally {
@@ -210,6 +218,14 @@ function SyncSection() {
           <div><label>Wachtwoord</label><input type="password" autoComplete="current-password" value={koboPw} onChange={e => setKoboPw(e.target.value)} /></div>
         </div>
         <button className="btn block mt" onClick={koppelKobo} disabled={busy || cleanCode(koboCode).length !== CODE_LEN || !koboPw}>{busy ? 'Bezig...' : 'Koppel de Kobo'}</button>
+        {koboLink && (
+          <div className="card soft mt">
+            <div>{koboLink.copied ? 'De versleutelde gegevens staan op je klembord.' : 'Houd de tekst hieronder vast en kopieer hem.'}</div>
+            {!koboLink.copied && <textarea readOnly value={koboLink.body} rows={4} />}
+            <p className="muted small">Open de doorgeefpagina, plak in het veld helemaal onderaan en tik op het pijltje. Daarna staat er Gelukt op de Kobo.</p>
+            <a className="btn block" href={koboLink.page} target="_blank" rel="noopener noreferrer">Open de doorgeefpagina</a>
+          </div>
+        )}
         </>
       ) : (
         <>

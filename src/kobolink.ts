@@ -1,5 +1,7 @@
 // Kobo koppelen vanuit de app: de app kent het Supabase-adres, de sleutel en je e-mail al.
-// Met de code van het Kobo-scherm en je wachtwoord gaat alles versleuteld (via ntfy.sh) naar de Kobo.
+// Met de code van het Kobo-scherm en je wachtwoord wordt alles hier versleuteld. Sinds 16 december 2026
+// weigert ntfy.sh berichten die rechtstreeks vanaf een andere website komen; via hun eigen pagina mag het wel.
+// Daarom plak je de versleutelde tekst daar zelf.
 // Dezelfde versleuteling als kobo/web/stuur.html en ks_relay.lua op de Kobo.
 
 const NTFY = 'https://ntfy.sh/';
@@ -31,11 +33,10 @@ export async function koboEncrypt(code: string, text: string) {
 export const CODE_LEN = 16;
 export const cleanCode = (c: string) => c.toUpperCase().replace(/[^A-Z0-9]/g, '');
 
-/** Stuur de koppelgegevens naar de Kobo die deze code toont. */
-export async function linkKobo(code: string, cfg: { url: string; key: string; email: string; pw: string }) {
+/** Versleutel de koppelgegevens voor de Kobo die deze code toont. Geeft de tekst en de pagina om hem te plakken. */
+export async function prepareKoboLink(code: string, cfg: { url: string; key: string; email: string; pw: string }) {
   const c = cleanCode(code);
   if (c.length !== CODE_LEN) throw new Error(`De code op de Kobo heeft ${CODE_LEN} tekens. Zie je er 8? Werk dan eerst de Kobo bij.`);
   const body = await koboEncrypt(c, JSON.stringify({ t: 'koppel', url: cfg.url, key: cfg.key, email: cfg.email, pw: cfg.pw }));
-  const r = await fetch(NTFY + (await koboTopic(c)), { method: 'POST', body });
-  if (!r.ok) throw new Error(`Versturen lukte niet (${r.status}).`);
+  return { body, page: NTFY + (await koboTopic(c)) };
 }
