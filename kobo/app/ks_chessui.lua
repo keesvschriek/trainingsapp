@@ -32,16 +32,25 @@ function M.summary()
     return "Alle lessen afgerond. Herhalen kan altijd."
 end
 
+-- De lessen in twee delen, zodat de lijst op één scherm past.
+M.PARTS = { { "Basis", 1, 7 }, { "Verder leren", 8, #LESSONS } }
+
 function M.lessonList(app)
-    UI.rowPad = 22
     local p = progress()
-    local list = {}
-    for i, les in ipairs(LESSONS) do
-        local st = p[i]
+    if not app.lesPart then
+        app.lesPart = 2
+        for i = 1, M.PARTS[1][3] do if not (p[i] and p[i].done) then app.lesPart = 1 end end
+    end
+    local part = M.PARTS[app.lesPart]
+    local list = { UI.header("Schaken leren", function() app.lesPart = nil; app:back() end, "Elke les heeft uitleg en oefeningen op het bord.") }
+    table.insert(list, UI.segmented({ M.PARTS[1][1], M.PARTS[2][1] }, app.lesPart, function(i) app.lesPart = i; app:refresh() end))
+    table.insert(list, UI.vspace(8))
+    UI.rowPad = 22
+    for i = part[2], part[3] do
+        local les, st = LESSONS[i], p[i]
         local right = st and st.done and "klaar" or (st and st.step > 0 and (st.step .. "/" .. #les.steps) or "")
         table.insert(list, UI.row(i .. ". " .. les.title, les.intro, right, function() app:go(M.player(i)) end))
     end
-    table.insert(list, 1, UI.header("Schaken leren", function() app:back() end, "Van nul af. Elke les heeft uitleg en oefeningen op het bord."))
     local page = UI.page(UI.vgroup(list))
     UI.rowPad = nil
     return page
@@ -59,17 +68,33 @@ local function movesFrom(s, sqname)
     return t
 end
 
---- Speler voor les li. Geeft een builder terug met eigen toestand.
-function M.player(li)
-    local les = LESSONS[li]
-    local saved = progress()[li]
+local START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+
+--- De stand bij een stap: een FEN, of zetten vanaf de beginstand ("e2e4 e7e5"). Geeft ook de laatste zet.
+function M.setup(st)
+    if not st.fen and not st.moves then return nil end
+    local s, last = C.fromFEN(st.fen or START), nil
+    for u in (st.moves or ""):gmatch("%S+") do
+        local m = assert(C.find(s, C.sq(u:sub(1, 2)), C.sq(u:sub(3, 4)), u:sub(5, 5) ~= "" and u:sub(5, 5) or nil), "zet " .. u)
+        last = { from = m.from, to = m.to }
+        s = C.make(s, m)
+    end
+    return s, last
+end
+
+--- Speler voor les li, of voor losse stappen (own = { title, steps }). Geeft een builder terug met eigen toestand.
+function M.player(li, own)
+    local les = own or LESSONS[li]
+    local saved = li and progress()[li]
+    local keep = saveStep
+    local function saveStep(a, b, c) if li then keep(a, b, c) end end -- losse stappen hebben geen voortgang
     -- verder waar je gebleven was, tenzij de les al af is
     local S = { i = (saved and not saved.done) and math.min(#les.steps, (saved.step or 0) + 1) or 1 }
 
     local function resetStep()
         local st = les.steps[S.i]
-        S.state = st.fen and C.fromFEN(st.fen) or nil
-        S.selected, S.last, S.wrong = nil, nil, nil
+        S.state, S.last = M.setup(st)
+        S.selected, S.wrong = nil, nil
         S.dots = st.show and movesFrom(S.state, st.show) or nil
         S.picked = {}       -- bij "reach": aangetikte velden
         S.solved = st.kind == "info"
@@ -81,7 +106,7 @@ function M.player(li)
         if st.kind == "choice" then
             -- vaste, maar door elkaar gehusselde volgorde per stap
             local idx = { 1, 2, 3, 4 }
-            local seed = li * 31 + S.i * 7
+            local seed = (li or 1) * 31 + S.i * 7
             for k = 4, 2, -1 do
                 seed = (seed * 1103515245 + 12345) % 2147483648
                 local j = seed % k + 1
@@ -98,6 +123,7 @@ function M.player(li)
 
         local function go(delta)
             S.i = math.max(1, math.min(n, S.i + delta))
+            S.help = nil
             resetStep()
             app:render("page")
         end
@@ -106,6 +132,7 @@ function M.player(li)
             S.solved = true
             S.feedback = msg
             saveStep(li, S.i, S.i == n)
+            if st.onSolved then st.onSolved(not S.help) end
         end
 
         -- tikken op het bord ----------------------------------------------------
@@ -170,6 +197,7 @@ function M.player(li)
                         else
                             S.feedback = (st.goal == "mate" and "Dat is geen mat." or "Dat is niet de bedoelde zet.") .. " Tik op Opnieuw."
                             S.failed = true
+                            S.help = true
                         end
                         app:refresh()
                         return
@@ -265,7 +293,7 @@ function M.player(li)
             table.insert(row, { nextLabel, nextAction, primary = true })
         elseif st.kind == "reach" then
             table.insert(row, { "Klaar", function()
-                local want = movesFrom(C.fromFEN(st.fen), st.from)
+                local want = movesFrom(M.setup(st), st.from)
                 local missing, extra = {}, {}
                 for sq in pairs(want) do if not S.picked[sq] then table.insert(missing, C.name(sq)) end end
                 for sq in pairs(S.picked) do if not want[sq] then table.insert(extra, C.name(sq)) end end
@@ -290,7 +318,7 @@ function M.player(li)
             if S.failed then
                 table.insert(row, { "Opnieuw", function() resetStep(); S.failed = nil; app:refresh() end, primary = true })
             elseif st.hint then
-                table.insert(row, { "Hint", function() S.feedback = st.hint; app:refresh() end })
+                table.insert(row, { "Hint", function() S.feedback = st.hint; S.help = true; app:refresh() end })
             end
             table.insert(row, { "Overslaan", function() saveStep(li, S.i, last); if last then app:back() else go(1) end end })
         elseif st.kind == "tap" or st.kind == "choice" then
@@ -310,6 +338,7 @@ function M.player(li)
                 selected = S.selected or (st.kind == "reach" and C.sq(st.from)) or nil,
                 last = S.last,
                 wrong = S.wrong,
+                flip = st.flip,
                 onTap = onTap,
             }
             table.insert(items, UI.center(board, UI.INNER(), board:getSize().h))

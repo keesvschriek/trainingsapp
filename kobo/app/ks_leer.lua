@@ -235,6 +235,7 @@ end
 --- Vorm van de vraag, afhankelijk van hoe goed je het feit kent.
 --- "mc": meerkeuze, "rev": andersom meerkeuze, "type": zelf typen, "recall": zelf ophalen en beoordelen.
 function L.form(fact)
+    if fact.open then return "recall" end
     local b = (L.box(fact.id) or {}).b or 0
     if b <= 1 then return "mc" end
     if b == 2 then return fact.rq and "rev" or "mc" end
@@ -246,7 +247,11 @@ end
 
 --- Onderwerpen waaruit nieuwe stof komt. Je eigen stof doet altijd mee.
 function L.picked() return Store.get("leer.picked", { geschiedenis = true }) end
-local function joins(line) return not line.bank and line.key ~= "geschiedenis" or L.picked()[line.key] == true end
+local function joins(line)
+    local on = L.picked()[line.key]
+    if line.optional then return on ~= false end -- doet mee tot je hem uitzet
+    return not line.bank and line.key ~= "geschiedenis" or on == true
+end
 
 local function newToday() local n = Store.get("leer.new", {}); return n.day == today() and n.n or 0 end
 
@@ -376,22 +381,27 @@ function L.pick(app)
     local W = UI.INNER()
     local picked = L.picked()
     local items = { UI.header("Onderwerpen kiezen", function() app:back() end, "Hieruit komt nieuwe stof. Je eigen stof doet altijd mee.") }
+    -- twee kolommen, anders past de lijst niet op het scherm
+    local gap = UI.px(20)
+    local half = math.floor((W - gap) / 2)
+    local cells = {}
     for _, line in ipairs(L.lines()) do
-        if line.bank or line.key == "geschiedenis" then
-            local on = picked[line.key] == true
+        if line.bank or line.optional or line.key == "geschiedenis" then
+            local on = joins(line)
             local n = 0
             for _, st in ipairs(line.steps) do n = n + #st.facts end
-            table.insert(items, UI.Tap:new{ label = line.name, callback = function()
+            cells[#cells + 1] = UI.Tap:new{ label = line.name, callback = function()
                 local p = {}
                 for k, v in pairs(picked) do p[k] = v end
-                p[line.key] = (not on) or nil
+                p[line.key] = not on
                 Store.set("leer.picked", p)
                 app:refresh()
-            end, UI.vgroup({ UI.vspace(9), UI.hgroup({ UI.checkbox(on), UI.hspace(16),
-                UI.text(line.name, { size = 19, font = "medium", max_width = W - UI.px(160) }), UI.hspace(10), UI.text(tostring(n), { size = 16, color = UI.INK3 }) }),
-                UI.vspace(9), UI.line(W) }) })
+            end, UI.vgroup({ UI.vspace(12), UI.box(UI.hgroup({ UI.checkbox(on), UI.hspace(12),
+                UI.text(line.name, { size = 18, font = "medium", max_width = half - UI.px(90) }), UI.hspace(8), UI.text(tostring(n), { size = 15, color = UI.INK3 }) }), half),
+                UI.vspace(12), UI.line(half) }) }
         end
     end
+    for i = 1, #cells, 2 do table.insert(items, UI.hgroup({ cells[i], UI.hspan(gap), cells[i + 1] })) end
     return UI.page(UI.vgroup(items))
 end
 
@@ -405,6 +415,7 @@ function L.linePage(app)
         local m, seen, n, due = L.stepStats(st)
         local sub
         if not open[i] then sub = "Gaat open als de vorige stap voor 80% beheerst is"
+        elseif st.secs then sub = ("%d van %d stukken gelezen · %d van %d beheerst"):format(L.readCount(line, st), #st.secs, m, n) .. (due > 0 and (" · " .. due .. " te herhalen") or "")
         else sub = ("%d van %d beheerst"):format(m, n) .. (seen < n and (" · " .. (n - seen) .. " nieuw") or "") .. (due > 0 and (" · " .. due .. " te herhalen") or "") end
         table.insert(items, UI.Tap:new{ label = st.name, callback = function()
             if edit and st.deck then
@@ -413,6 +424,7 @@ function L.linePage(app)
                 return app:refresh()
             end
             if not open[i] then return end
+            if st.secs then L.openLesson(app, line, i) return end
             L.start(app, line, i)
         end, UI.vgroup({
             UI.vspace(10),
@@ -436,9 +448,86 @@ function L.linePage(app)
     return UI.page(UI.vgroup(items), UI.button("Oefenen", function() L.start(app, line) end, { width = W, primary = true }))
 end
 
-function L.start(app, line, onlyStep)
-    local list = L.round(line, onlyStep)
-    app.lr = { line = line, list = list, i = 1, again = {}, goed = 0, fout = 0, title = onlyStep and line.steps[onlyStep].name or line.name }
+-- Uitleg bij een stap: één scherm per stuk, met onderaan de vragen over precies dat stuk ------------------
+
+local function readKey(line, st) return line.key .. ":" .. st.key end
+local function readMap() return Store.get("leer.uitleg", {}) end
+
+function L.readCount(line, st)
+    local n = 0
+    for _ in pairs((readMap()[readKey(line, st)] or {}).seen or {}) do n = n + 1 end
+    return math.min(n, #st.secs)
+end
+
+function L.openLesson(app, line, step, sec, peek)
+    local st = line.steps[step]
+    local known = readMap()[readKey(line, st)] or {}
+    app.les = { line = line.key, step = step, i = math.min(#st.secs, sec or known.at or 1), peek = peek }
+    app:go(L.lesson)
+end
+
+--- Het stuk uitleg dat bij een vraag hoort.
+function L.explain(app, fact)
+    local line = L.line(fact.line)
+    for i, st in ipairs(line and line.steps or {}) do
+        if st.key == fact.step then return L.openLesson(app, line, i, fact.sec, true) end
+    end
+end
+
+function L.lesson(app)
+    local W = UI.INNER()
+    local s = app.les
+    local line = L.line(s.line)
+    local st = line.steps[s.step]
+    local sec = st.secs[s.i]
+    if not s.peek then
+        local map = readMap()
+        local key = readKey(line, st)
+        local cur = map[key] or { seen = {} }
+        if cur.at ~= s.i or not cur.seen[tostring(s.i)] then
+            cur.at = s.i
+            cur.seen[tostring(s.i)] = true
+            map[key] = cur
+            Store.set("leer.uitleg", map)
+        end
+    end
+    local items = { UI.header(sec.t, function() app:back() end, ("%s · stuk %d van %d"):format(st.name, s.i, #st.secs)) }
+    for i, p in ipairs(sec.p) do
+        if i > 1 then table.insert(items, UI.vspace(11)) end
+        table.insert(items, UI.text(p, { font = "serif", size = 23, width = W, line_height = 0.4 }))
+    end
+    if sec.v then
+        table.insert(items, UI.vspace(14))
+        table.insert(items, UI.card(UI.text(sec.v, { font = "serif", size = 21, width = W - UI.px(40), bg = UI.FILL, line_height = 0.35 }), { fill = true, border = 0 }))
+    end
+    if sec.k then
+        table.insert(items, UI.vspace(14))
+        table.insert(items, UI.text("Onthoud", { size = 15, color = UI.INK2 }))
+        table.insert(items, UI.vspace(3))
+        table.insert(items, UI.text(sec.k, { font = "medium", size = 20, width = W, line_height = 0.3 }))
+    end
+    if s.peek then return UI.page(UI.vgroup(items), UI.button("Terug naar de vraag", function() app:back() end, { width = W, primary = true })) end
+    local function to(i) s.i = i; app:render("page") end
+    local has = false
+    for _, f in ipairs(st.facts) do if f.sec == s.i then has = true break end end
+    return UI.page(UI.vgroup(items), UI.buttonRow({
+        { "Vorige", function() to(s.i - 1) end, disabled = s.i <= 1 },
+        { has and "Vragen hierover" or "Oefenen", function() L.start(app, line, s.step, has and s.i or nil) end, primary = true },
+        { s.i < #st.secs and "Volgende" or "Alle vragen", function() if s.i < #st.secs then to(s.i + 1) else L.start(app, line, s.step) end end },
+    }))
+end
+
+--- onlySec: alleen de vragen bij één stuk uitleg, ook als ze nog niet aan de beurt zijn.
+function L.start(app, line, onlyStep, onlySec)
+    local list
+    if onlySec then
+        list = {}
+        for _, f in ipairs(line.steps[onlyStep].facts) do if f.sec == onlySec then list[#list + 1] = f end end
+        shuffle(list)
+    else
+        list = L.round(line, onlyStep)
+    end
+    app.lr = { line = line, only = onlyStep, list = list, i = 1, again = {}, goed = 0, fout = 0, title = onlyStep and line.steps[onlyStep].name or line.name }
     app:go(L.q)
 end
 
@@ -456,6 +545,12 @@ local function options(fact, rev)
         if type(o) == "string" and not used[norm(o)] then used[norm(o)] = true; table.insert(opts, o) end
     end
     return shuffle(opts), good
+end
+
+--- Een kort antwoord groot, een uitgeschreven antwoord als leestekst.
+local function answerText(a, W)
+    if #a > 150 then return UI.text(a, { font = "serif", size = 19, width = W, line_height = 0.38 }) end
+    return UI.text(a, { font = "medium", size = #a > 50 and 21 or 24, width = W })
 end
 
 function L.q(app)
@@ -485,7 +580,7 @@ function L.q(app)
     local items = { UI.header(s.title, function() app.lr = nil; app:back() end, s.sub) }
     local prompt = s.form == "rev" and fact.rq or (s.prompt or fact.q)
     table.insert(items, UI.vspace(6))
-    table.insert(items, UI.card(UI.text(prompt, { font = "serif", size = #prompt > 90 and 22 or 26, width = W - UI.px(56), bg = UI.FILL }), { fill = true, border = 0, pad = UI.px(24) }))
+    table.insert(items, UI.card(UI.text(prompt, { font = "serif", size = #prompt > 220 and 20 or (#prompt > 90 and 22 or 26), width = W - UI.px(56), bg = UI.FILL }), { fill = true, border = 0, pad = UI.px(24) }))
     table.insert(items, UI.vspace(18))
 
     local function finish(ok, unsure)
@@ -507,16 +602,21 @@ function L.q(app)
         table.insert(items, UI.text(s.result.ok and (s.result.unsure and "Goed, maar je twijfelde" or "Goed") or "Niet goed", { font = "bold", size = 22 }))
         table.insert(items, UI.vspace(6))
         if s.typed then table.insert(items, UI.text("Jij: " .. s.typed, { size = 17, color = UI.INK2, width = W })) end
-        if s.picked and not s.result.ok then table.insert(items, UI.text("Jij koos: " .. s.picked, { size = 17, color = UI.INK2, width = W })) end
-        table.insert(items, UI.text(answer, { font = "medium", size = 24, width = W }))
+        if s.picked and not s.result.ok then table.insert(items, UI.text("Jij koos: " .. s.picked, { size = 17, color = UI.INK2, width = W })); table.insert(items, UI.vspace(8)) end
+        table.insert(items, answerText(answer, W))
         if fact.why and fact.why ~= "" then
             table.insert(items, UI.vspace(8))
-            table.insert(items, UI.text(fact.why, { size = 17, color = UI.INK2, width = W, height = UI.px(120) }))
+            table.insert(items, UI.text(fact.why, { size = 17, color = UI.INK2, width = W, height = UI.px(fact.sec and 190 or 120) }))
         end
         local nb = L.box(fact.id)
         table.insert(items, UI.vspace(10))
         table.insert(items, UI.text(s.result.ok and ("Komt terug over " .. L.WAIT[math.max(1, nb.b)] .. (L.WAIT[math.max(1, nb.b)] == 1 and " dag." or " dagen.")) or "Komt aan het eind van deze ronde nog een keer, en morgen weer.", { size = 15, color = UI.INK2, width = W }))
-        footer = UI.button(s.i >= #s.list and "Klaar" or "Volgende", nextQ, { width = W, primary = true })
+        local nextLabel = s.i >= #s.list and "Klaar" or "Volgende"
+        if fact.sec then
+            footer = UI.buttonRow({ { "Lees de uitleg", function() L.explain(app, fact) end }, { nextLabel, nextQ, primary = true } })
+        else
+            footer = UI.button(nextLabel, nextQ, { width = W, primary = true })
+        end
     elseif s.form == "mc" or s.form == "rev" then
         for _, o in ipairs(s.opts) do
             table.insert(items, UI.button(o, function()
@@ -540,10 +640,10 @@ function L.q(app)
         })
     else -- recall
         if not s.shown then
-            table.insert(items, UI.text("Bedenk het antwoord. Draai dan om en zeg eerlijk of je het wist.", { size = 17, color = UI.INK2, width = W }))
+            table.insert(items, UI.text(fact.open and "Bedenk of schrijf je antwoord, zoals op het examen: begrip, uitleg, toepassing. Draai dan om en vergelijk." or "Bedenk het antwoord. Draai dan om en zeg eerlijk of je het wist.", { size = 17, color = UI.INK2, width = W }))
             footer = UI.button("Draai om", function() s.shown = true; app:refresh() end, { width = W, primary = true })
         else
-            table.insert(items, UI.text(answer, { font = "medium", size = 24, width = W }))
+            table.insert(items, answerText(answer, W))
             footer = UI.buttonRow({
                 { "Wist ik niet", function() finish(false) end },
                 { "Twijfel", function() finish(true, true) end },
@@ -566,17 +666,17 @@ function L.done(app)
         if s.line then
             local m, n, _, cur = L.lineStats(s.line)
             table.insert(items, UI.vspace(10))
-            table.insert(items, UI.text(("%s: stap %d van %d, %d van %d beheerst."):format(s.line.name, cur, #s.line.steps, m, n), { size = 18, color = UI.INK2, width = W }))
+            table.insert(items, UI.text((s.line.allOpen and s.line.name .. ": " or ("%s: stap %d van %d, "):format(s.line.name, cur, #s.line.steps)) .. ("%d van %d beheerst."):format(m, n), { size = 18, color = UI.INK2, width = W }))
         end
     end
     table.insert(items, UI.vspace(24))
     if #s.list > 0 then pcall(function() require("ks_habits").auto("Iets geleerd") end) end
     table.insert(items, UI.buttonRow({
         { "Nog een ronde", function()
-            local line, max, title = s.line, s.max, s.title
+            local line, max, title, only = s.line, s.max, s.title, s.only
             app.lr = nil
             app:back()
-            if line then L.start(app, line) else L.startToday(app, max, title) end
+            if line then L.start(app, line, only) else L.startToday(app, max, title) end
         end },
         { "Terug", function() app.lr = nil; app:back() end, primary = true },
     }))

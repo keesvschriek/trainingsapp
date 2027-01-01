@@ -32,6 +32,19 @@ X('KNOP(true); LOOP(1)'); klopt('en wordt weer wakker', E('not GEBLOKKEERD'))
 X('A:home(); A:go(M.readFolder); DUUR=5; N.online(function() N.get("https://x/d"); A:back(); A:go(M.studyFolder) end); LOOP(1); A:go(M.growFolder); LOOP(20)')
 klopt('je blijft op het scherm waar je bent', E('#A.stack==3 and A.stack[3]==M.growFolder'))
 
+new()
+# slapen terwijl de schaakcomputer, de coach of een puzzelmaker rekent: daarna gaat het gewoon verder
+X('''St=require("ks_store"); St.set("play.misses",nil); DUUR=5; function veld(n) A:paintTo(BB,0,0); require("ks_board").lastPainted.onTap(require("ks_chess").sq(n)) end
+St.set("play.game",{level="makkelijk",color="w",history={"r1bqkbnr/1ppp1ppp/p1n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 4"}})
+A:home(); A:go(require("ks_play").game); veld("e1"); veld("g1"); LOOP(1); g=St.get("play.game"); n1=#g.history; KNOP(); LOOP(20); n2=#g.history; KNOP(true); LOOP(30)''')
+klopt('computer zet na het slapen alsnog', E('n1==2 and n2==2 and #g.history==3'))
+X('A:go(require("ks_play").game); veld("d2"); veld("d4"); LOOP(7); KNOP(); LOOP(20); KNOP(true); LOOP(40)')
+klopt('slapen tijdens de coach houdt niets op', E('not GEBLOKKEERD and LOPEND==0 and #g.history>=5'))
+X('''A:home(); A:go(require("ks_breinui").menu("sudoku")); A:paintTo(BB,0,0); for _,p in ipairs(require("ks_ui").painted) do if p.label=="Nieuwe puzzel" then p.callback() break end end; LOOP(1); KNOP(); LOOP(20); KNOP(true); LOOP(5)
+A:paintTo(BB,0,0); for _,p in ipairs(require("ks_ui").painted) do if p.label=="Nieuwe puzzel" then p.callback() break end end; LOOP(20)''')
+klopt('puzzel maken lukt na het slapen opnieuw', E('St.get("spel.sudoku")~=nil and #St.get("spel.sudoku").given==81'))
+X('A:home(); DUUR=1')
+
 # geen netwerk, een trage server en een fout in een taak
 X('LOOP(80); W.bekend=false; r={}; N.online(function() r.ok=true end,{onFail=function(m) r.m=m end}); LOOP(60)')
 klopt('geen netwerk: melding, wifi uit', E('r.m~=nil and not r.ok and not W.aan'))

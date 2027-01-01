@@ -184,7 +184,7 @@ function R.screen(app)
         table.insert(items, UI.text(sess.warn, { size = 16, font = "bold", width = W }))
         table.insert(items, UI.vspace(8))
     end
-    table.insert(items, UI.text(("Wacht op je telefoon, tot %s. De tekst gaat versleuteld via ntfy.sh."):format(os.date("%H:%M", sess.ends)), { size = 15, color = UI.INK2, width = W }))
+    table.insert(items, UI.text(("Verstuur hem op je telefoon voor %s. De Kobo haalt hem dan vanzelf op. De tekst gaat versleuteld via ntfy.sh."):format(os.date("%H:%M", sess.ends)), { size = 15, color = UI.INK2, width = W }))
     table.insert(items, UI.vspace(16))
     table.insert(items, UI.button("Stoppen", done, { width = W }))
     return UI.page(UI.vgroup(items))

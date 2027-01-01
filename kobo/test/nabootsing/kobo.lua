@@ -12,7 +12,7 @@ local function mod(n,v) P[n]=function() return v end end
 mod("ui/widget/widget",Widget)
 local Geom={}; Geom.__index=Geom; function Geom:new(o) return setmetatable(o or {},Geom) end; function Geom:copy() local o={} for k,v in pairs(self) do o[k]=v end return Geom:new(o) end
 mod("ui/geometry",Geom)
-mod("ffi/blitbuffer",{new=function(w,h) return setmetatable({getWidth=function() return w end,getHeight=function() return h end},{__index=function() return function() end end}) end,TYPE_BB8=1,COLOR_WHITE=255,Color8=function(n) return n end,COLOR_BLACK=0,COLOR_GRAY_5=85,COLOR_GRAY_9=153,COLOR_GRAY_D=221,COLOR_GRAY_B=187,COLOR_GRAY_E=238})
+mod("ffi/blitbuffer",{new=function(w,h) return setmetatable({getWidth=function() return w end,getHeight=function() return h end},{__index=function() return function() end end}) end,TYPE_BB8=1,COLOR_WHITE=255,Color8=function(n) return n end,COLOR_BLACK=0,COLOR_GRAY_5=85,COLOR_GRAY_6=102,COLOR_GRAY_9=153,COLOR_GRAY_D=221,COLOR_GRAY_B=187,COLOR_GRAY_E=238})
 local function scale(n) return math.floor(n*(1404/600+227/160)/2+0.5) end
 local Screen={getWidth=function() return 1404 end,getHeight=function() return 1872 end,scaleBySize=function(_,n) return scale(n) end,refreshPartial=function() end}
 local any; any=setmetatable({}, {__index=function() return any end,__call=function() return any end})
@@ -52,6 +52,8 @@ local TB=Widget:extend{}; function TB:init() assert(type(self.text)=="string","t
   if self.height then self.n=math.min(self.n,math.max(1,math.floor(self.height/lh))) end; self._h=self.n*lh; self._bb={tb=self,getHeight=function() return self._h end}; self.dimen={x=0,y=0,w=self.width,h=self._h} end
 function TB:getSize() return {w=self.width,h=self._h} end
 function TB:paintTo(bb,x,y) TEXT(self.text,self.face.file,self.face.size,x,y,self.fgcolor or 0,self.width,1+(self.line_height or .3),self.n) end; mod("ui/widget/textboxwidget",TB)
+mod("ui/rendertext",{sizeUtf8Text=function(_,_,_,face,text) local w,t,b=INKBOX(tostring(text),face.file,face.size); return {x=w,y_top=t,y_bottom=b} end,
+  renderUtf8Text=function(_,bb,x,y,face,text,_,_,color) INK(tostring(text),face.file,face.size,x,y,color or 0) end})
 mod("ui/gesturerange",{new=function(_,o) return o end})
 local UM={shown={},scheduled={}}; function UM:show(w) self.shown[#self.shown+1]=w end; function UM:close() end; function UM:setDirty() end; function UM:unschedule() end
 function UM:scheduleIn(s,f,...) self.scheduled[#self.scheduled+1]=f end; function UM:nextTick(f) f() end; function UM:quit() end; function UM:broadcastEvent() end; function UM:forceRePaint() end
@@ -67,5 +69,6 @@ mod("bit",bit)
 table.insert(package.loaders,function(n) if n:match("^ks_") or n=="rapidjson" then return nil end return function() return any end end)
 os.getenv=function(k) return nil end
 
-BB={colorblitFrom=function(_,src,x,y,_,_,_,_,ink) local t=src.tb; if t then TEXT(t.text,t.face.file,t.face.size,x,y,ink,t.width,1+(t.line_height or .3),t.n) end end}
+BB={paintRect=function(_,x,y,w,h,c) RECT(x,y,w,h,c or 0,0,0,0) end,paintBorder=function(_,x,y,w,h,b,c,r) RECT(x,y,w,h,-1,b,c or 0,r or 0) end,
+  paintCircle=function(_,x,y,r,c,w) CIRCLE(x,y,r,c or 0,w or 0) end,colorblitFrom=function(_,src,x,y,_,_,_,_,ink) local t=src.tb; if t then TEXT(t.text,t.face.file,t.face.size,x,y,ink,t.width,1+(t.line_height or .3),t.n) end end}
 setmetatable(BB,{__index=function() return function() end end})

@@ -151,12 +151,30 @@ local function savedLine()
     return { key = "otd", name = "Op deze dag (bewaard)", icon = "star", sub = "Gebeurtenissen die je zelf hebt bewaard", steps = { { name = "Bewaard", facts = facts } }, allOpen = true }
 end
 
+--- Filosofie en denkvragen: een eigen bestand met uitleg per stuk en vragen daarbij.
+local function bookLine(file, key, name, icon, sub)
+    local steps = {}
+    for _, ch in ipairs(require(file)) do
+        local facts = {}
+        for _, q in ipairs(ch.qs or {}) do
+            facts[#facts + 1] = { id = key .. ":" .. q[1], sec = q[2], q = q[3], a = q[4], opts = q[5], why = q[6], typeable = short(q[4]), step = ch.key, line = key }
+        end
+        for _, q in ipairs(ch.open or {}) do
+            facts[#facts + 1] = { id = key .. ":" .. q[1], q = q[2], a = q[3], open = true }
+        end
+        steps[#steps + 1] = { name = ch.name, sub = ch.sub, key = ch.key, facts = facts, secs = ch.secs and #ch.secs > 0 and ch.secs or nil }
+    end
+    return { key = key, name = name, icon = icon, sub = sub, steps = steps, allOpen = true, optional = true }
+end
+
 local IN_HISTORY = { geschiedenis = true, wereldgeschiedenis = true, wereldleiders = true }
 
 --- Alle onderwerpen. Je eigen dingen eerst, dan de vragenbank.
 function D.lines()
     D.factOf = {}
-    local out = { historyLine() }
+    local out = { historyLine(),
+        bookLine("ks_filosofie_data", "filosofie", "Filosofie: het zelf", "brain", "Je examenstof. Eerst de uitleg per stuk, dan de vragen"),
+        bookLine("ks_denk_data", "denken", "Denkvragen", "target", "Logica en denkfouten, met uitleg waarom je hersenen zich vergissen") }
     for _, l in ipairs({ ownLine() or false, readLine() or false, savedLine() or false }) do if l then out[#out + 1] = l end end
     local data = require("ks_quiz").load(require("ks_main").dir)
     for _, c in ipairs(data.cats or {}) do

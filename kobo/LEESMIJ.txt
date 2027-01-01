@@ -2,7 +2,7 @@ Kees Personal op de Kobo
 
 Een eigen omgeving voor je Kobo Elipsa 2E. Op het beginscherm de dagtekst, je
 training van vandaag, je gewoontes en het nieuws, en onderaan de apps:
-- Kees Study: leren, schaken en puzzels
+- Kees Study: leren (geschiedenis, filosofie, denkvragen, eigen stof), schaken (lessen, computer, 1 tegen 1) en puzzels
 - Sport: training uit intervals.icu, deze week, je vorm en een intervaltimer
 - Groei: opvolgen, notities, agenda, je week en gewoontes
 - Nieuws: krant van de NOS, één keer per dag, offline te lezen

@@ -2,6 +2,16 @@
 
 Bovenaan staat steeds de nieuwste versie. De punten onder de eerste kop zie je in de app bij Bijwerken via wifi.
 
+## Filosofie, schaken en denkspellen
+- Leren: je examenstof filosofie. Zes hoofdstukken met 44 stukken uitleg, 131 vragen en 16 gevallen om zelf uit te leggen zoals op het examen. Bij elke vraag kun je terug naar de uitleg
+- Leren: Denkvragen. Kansen, denkfouten, drogredenen en logica, met uitleg waarom je hersenen zich vergissen
+- Beide doen mee bij Vandaag leren. Uitzetten kan bij Onderwerpen kiezen
+- Schaken 1 tegen 1: met zijn tweeën op één Kobo. Het bord draait mee, en de sterkste kan een stuk voorgeven
+- Schaakcoach: zegt na je zet wat er beter kon en waarom. Een tip zegt eerst waar je moet kijken, dan pas de zet
+- Nabespreken: na de partij zie je de belangrijkste momenten, en je kunt het vanaf daar overdoen. Je eigen missers komen terug als oefening
+- Acht nieuwe schaaklessen: tactiek, matgeven, eindspel, twee openingen, plannen maken en een beroemde partij uit 1858
+- Puzzels: sudoku, binaire puzzel, kraak de code en vier op een rij (ook met zijn tweeën). Drie niveaus, en hints die de redenering uitleggen
+
 ## Stabieler
 - Opgelost: na het slapen werd de Kobo in deze app niet goed wakker. Scherm, aan-knop en hoes deden dan niets meer en alleen hard uitzetten hielp
 - Ophalen houdt het scherm niet meer vast. Nieuws, agenda, brieven en bijwerken lopen naast het scherm; je kunt gewoon doortikken

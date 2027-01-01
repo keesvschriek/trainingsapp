@@ -226,6 +226,41 @@ function AI.choose(s, levelKey, rnd)
     return best, nodes
 end
 
+AI.MATE = MATE
+
+--- Voor de coach: de beste zet met score, en de score van de gespeelde zet, allebei even diep berekend.
+--- Scores in honderdsten van een pion, gezien vanuit wie aan zet is. Rekent minstens twee zetten diep
+--- en gaat door zolang er tijd is (budget in seconden).
+function AI.compare(s, played, budget)
+    local color = s.turn == "w" and 1 or -1
+    local moves = C.legal(s)
+    if #moves == 0 then return nil end
+    nodes = 0
+    local function search(depth)
+        local best, top = nil, -math.huge
+        for _, m in ipairs(ordered(s, moves)) do
+            local v = -negamax(C.make(s, m), depth - 1, -math.huge, -top, -color, 1, 4)
+            if aborted then return nil end
+            if v > top then best, top = m, v end
+        end
+        local got = played and -negamax(C.make(s, played), depth - 1, -math.huge, math.huge, -color, 1, 4) or nil
+        if aborted then return nil end
+        return best, top, got
+    end
+    deadline, aborted = nil, false
+    local best, top, got = search(2)
+    local start = os.clock()
+    for d = 3, 7 do
+        if math.abs(top) > MATE / 2 then break end
+        deadline = start + (budget or 1)
+        local b, t, g = search(d)
+        if not b then break end
+        best, top, got = b, t, g
+    end
+    deadline, aborted = nil, false
+    return best, top, got
+end
+
 --- Is er nog genoeg materiaal om mat te geven? (koning tegen koning, of met één licht stuk: remise)
 function AI.insufficient(s)
     local minor, other = 0, 0

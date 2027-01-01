@@ -241,31 +241,46 @@ function M.studyFolder(app)
     local items = {
         UI.header("Kees Study", function() app:back() end, "Leren, schaken en puzzels"),
         UI.row("Leren", safe(require("ks_leer").summary, ""), "›", function() remember("Leren"); app:go(require("ks_leer").home) end, nil, "school"),
-        UI.row("Schaken", "Lessen, tegen de computer en de puzzel van de dag", "›", function() app:go(M.chessFolder) end, nil, "chess"),
-        UI.row("Puzzels", "Woordzoeker en tijdlijn", "›", function() app:go(M.puzzleFolder) end, nil, "list_checks"),
+        UI.row("Schaken", "Lessen met uitleg, tegen de computer of 1 tegen 1", "›", function() app:go(M.chessFolder) end, nil, "chess"),
+        UI.row("Puzzels", "Sudoku, binair, kraak de code, vier op een rij en meer", "›", function() app:go(M.puzzleFolder) end, nil, "list_checks"),
     }
     return UI.page(UI.vgroup(items))
 end
 
 --- Mapje Schaken.
 function M.chessFolder(app)
-    local ChessUI = require("ks_chessui")
-    return UI.page(UI.vgroup({
+    local ChessUI, Play, Duo = require("ks_chessui"), require("ks_play"), require("ks_duo")
+    local items = {
         UI.header("Schaken", function() app:back() end),
-        UI.row("Schaken leren", safe(ChessUI.summary, ""), "›", function() remember("Schaken leren"); app:go(ChessUI.lessonList) end, nil, "chess"),
-        UI.row("Tegen de computer", safe(require("ks_play").summary, ""), "›", function()
+        UI.row("Schaken leren", safe(ChessUI.summary, ""), "›", function() remember("Schaken leren"); app:go(ChessUI.lessonList) end, nil, "school"),
+        UI.row("Tegen de computer", safe(Play.summary, ""), "›", function()
             remember("Tegen de computer")
             local g = Store.get("play.game")
-            app:go((g and not g.over) and require("ks_play").game or require("ks_play").menu)
+            app:go((g and not g.over) and Play.game or Play.menu)
+        end, nil, "chess"),
+        UI.row("1 tegen 1", safe(Duo.summary, ""), "›", function()
+            local g = Store.get(Duo.KEY)
+            app:go((g and not g.over) and Duo.game or Duo.menu)
         end, nil, "chess"),
         UI.row("Puzzel van de dag", "Van Lichess, ook zonder wifi op te lossen", "›", function() app:go(require("ks_lichess").page) end, nil, "target"),
-    }))
+    }
+    local n = #safe(Play.misses, {})
+    if n > 0 then
+        table.insert(items, UI.row("Je eigen missers", n == 1 and "Eén stelling uit je partijen" or (n .. " stellingen uit je partijen"), "›", function() Play.practice(app) end, nil, "refresh"))
+    end
+    return UI.page(UI.vgroup(items))
 end
-
---- Mapje Puzzels.
 function M.puzzleFolder(app)
+    local Brein = require("ks_breinui")
+    local function game(name, icon)
+        return UI.row(Brein.GAMES[name].name, safe(function() return Brein.summary(name) end, ""), "›", function() remember(Brein.GAMES[name].name); Brein.open(app, name) end, nil, icon)
+    end
     return UI.page(UI.vgroup({
-        UI.header("Puzzels", function() app:back() end),
+        UI.header("Puzzels", function() app:back() end, "Bij elk spel staat hoe je het aanpakt"),
+        game("sudoku", "calculator"),
+        game("binair", "swap"),
+        game("code", "help"),
+        game("vier", "trophy"),
         UI.row("Woordzoeker", "Willekeurige woorden of een geschiedenisthema", "›", function()
             local g = Store.get("ws.game")
             app:go(g and g.grid and require("ks_puzzles").wordsearch or require("ks_puzzles").themes)

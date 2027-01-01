@@ -321,6 +321,45 @@ end
 --- Zet in gewone notatie, bijv. "e2-e4" of "Pg7-g8=D".
 function C.uci(m) return C.name(m.from) .. C.name(m.to) .. (m.promo and m.promo:lower() or "") end
 
+--- Korte notatie met Nederlandse letters: Pf3, Lxc6+, exd5, O-O, e8=D#.
+local LETTER = { k = "K", q = "D", r = "T", b = "L", n = "P", p = "" }
+function C.san(s, m)
+    local p = s.board[m.from]
+    local kind = p:lower()
+    local out
+    if m.flag == "castle" then
+        out = m.to > m.from and "O-O" or "O-O-O"
+    else
+        local takes = s.board[m.to] ~= nil or m.flag == "ep"
+        local from = C.name(m.from)
+        if kind == "p" then
+            out = takes and from:sub(1, 1) or ""
+        else
+            out = LETTER[kind]
+            -- kan een ander stuk van dezelfde soort hier ook heen, dan de lijn of de rij erbij
+            local other, sameFile, sameRank = false, false, false
+            for _, o in ipairs(C.legal(s)) do
+                if o.to == m.to and o.from ~= m.from and s.board[o.from] == p then
+                    other = true
+                    local n = C.name(o.from)
+                    if n:sub(1, 1) == from:sub(1, 1) then sameFile = true end
+                    if n:sub(2, 2) == from:sub(2, 2) then sameRank = true end
+                end
+            end
+            if other then out = out .. ((not sameFile) and from:sub(1, 1) or (not sameRank) and from:sub(2, 2) or from) end
+        end
+        out = out .. (takes and "x" or "") .. C.name(m.to)
+        if m.promo then out = out .. "=" .. LETTER[m.promo:lower()] end
+    end
+    local st = C.status(C.make(s, m))
+    return out .. (st == "mate" and "#" or st == "check" and "+" or "")
+end
+
+--- De zet die van stand a naar stand b (als FEN) leidt, of nil.
+function C.between(s, fen)
+    for _, m in ipairs(C.legal(s)) do if C.toFEN(C.make(s, m)) == fen then return m end end
+end
+
 function C.perft(s, depth)
     if depth == 0 then return 1 end
     local n = 0

@@ -16,6 +16,9 @@ en alleen echte testresultaten melden.
 
 ## Klaar
 - Kees Study (map): Leren (één motor voor geschiedenis, vragenbank, eigen stof en leeswerk), schaken, puzzels
+- Leren met uitleg (jan 2027): `ks_filosofie_data.lua` en `ks_denk_data.lua`, uitleg per scherm met vragen per stuk. Nieuwe stof in die vorm: bestand maken en een regel `bookLine` in `ks_leer_data.lua`. Alleen eigen tekst, want de repo is openbaar
+- Schaken (jan 2027): `ks_coach.lua` legt zetten uit in gewone woorden, `ks_review.lua` bespreekt een partij na, `ks_duo.lua` is 1 tegen 1. Lessen narekenen met `kobo/test/schaaklessen.py` (Stockfish)
+- Denkspellen (jan 2027): logica in `ks_brein.lua` (elke puzzel oplosbaar met redeneren, elke hint met reden), schermen in `ks_breinui.lua`, rooster in `ks_grid.lua`
 - Beginscherm met mappen, statusbalk (tijd, batterij, wifi, schermtijd)
 - Dagtekst (ochtend/avond), gewoontes (reeksen, 7 en 30 dagen)
 - Instellingen: lettergrootte (vier stappen, schermen die niet passen worden automatisch iets compacter), automatisch slapen, schermtijd, back-ups
@@ -55,7 +58,6 @@ Open vragen voor Kees:
 - Focustimer (pomodoro, historie) en dagplanner (taken, prioriteit, weekoverzicht, reflectie)
 
 ## Later
-- Leren: gespreid herhalen, tips, vandaag in de geschiedenis
 - Notities (schermtoetsenbord van KOReader; handschrift kan beter in de notitieboeken van Kobo zelf)
 
 ## Bewust niet
